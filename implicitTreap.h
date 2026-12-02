@@ -1,0 +1,40 @@
+#pragma once
+
+#include <random>
+#include <utility>
+#include <string>
+
+int getImplicitPriority();
+
+struct implicitNode {
+    int size;
+    int key;
+    int priority;
+    implicitNode* left, *right;
+    explicit implicitNode(int key_) : key(key_), size(1),
+    priority(getImplicitPriority()),
+    left(nullptr), right(nullptr) {}
+};
+
+class implicitTreap {
+ public:
+     implicitTreap();
+     ~implicitTreap();
+
+     int get(int pos);
+     void insert(int pos, int value);
+     void erase(int pos);
+
+ private:
+     implicitNode* root;
+
+     void clear(implicitNode* start);
+     implicitNode* getimplicitNode(implicitNode* start, int pos);
+
+     static void update(implicitNode *p);
+     static int size(implicitNode* p);
+     static implicitNode* merge(implicitNode* lhs, implicitNode* rhs);
+     static std::pair<implicitNode*, implicitNode*> 
+         split(implicitNode* start, int k);
+};
+
