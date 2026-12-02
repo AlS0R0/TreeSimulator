@@ -2,7 +2,6 @@
 
 #include <random>
 #include <utility>
-#include <string>
 
 int getPriority() {
     static std::mt19937 rng(42);
@@ -26,8 +25,10 @@ bool Treap::exist(int value) {
 
 
 void Treap::insert(int value) {
+    if (exist(value)) return;
+
     auto p = split(root, value);
-    root = merge(merge(p.first, new Node(value)), p.second);
+    root = merge(merge(p.first, new treapNode(value)), p.second);
 }
 
 
@@ -41,7 +42,7 @@ void Treap::erase(int value) {
 }
 
 
-void Treap::clear(Node* start) {
+void Treap::clear(treapNode* start) {
     if (!start) return;
     if (start->left) clear(start->left);
     if (start->right) clear(start->right);
@@ -51,7 +52,7 @@ void Treap::clear(Node* start) {
 }
 
 
-Node* Treap::merge(Node* lhs, Node* rhs) {
+treapNode* Treap::merge(treapNode* lhs, treapNode* rhs) {
     if (!lhs || !rhs) {
         return lhs ? lhs : rhs;
     }
@@ -66,7 +67,7 @@ Node* Treap::merge(Node* lhs, Node* rhs) {
 }
 
 
-std::pair<Node*, Node*> Treap::split(Node* root, int value) {
+std::pair<treapNode*, treapNode*> Treap::split(treapNode* root, int value) {
     if (!root) return {nullptr, nullptr};
 
     if (root->key < value) {
@@ -81,7 +82,7 @@ std::pair<Node*, Node*> Treap::split(Node* root, int value) {
 }
 
 
-bool Treap::find(Node* start, int value) {
+bool Treap::find(treapNode* start, int value) {
     if (!start) return false;
 
     while (start) {

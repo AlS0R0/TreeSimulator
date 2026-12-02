@@ -4,11 +4,13 @@
 #include <utility>
 #include <string>
 
-struct Node {
+int getPriority();
+
+struct treapNode {
     int key;
     int priority;
-    Node* left, *right;
-    explicit Node(int key_) : key(key_), priority(getPriority()),
+    treapNode* left, *right;
+    explicit treapNode(int key_) : key(key_), priority(getPriority()),
     left(nullptr), right(nullptr) {}
 };
 
@@ -22,11 +24,11 @@ class Treap {
      void erase(int value);
 
  private:
-     Node* root;
+     treapNode* root;
 
-     void clear(Node* start);
-     Node* merge(Node* lhs, Node* rhs);
-     std::pair<Node*, Node*> split(Node* root, int value);
-     bool find(Node* start, int value);
+     void clear(treapNode* start);
+     treapNode* merge(treapNode* lhs, treapNode* rhs);
+     std::pair<treapNode*, treapNode*> split(treapNode* root, int value);
+     bool find(treapNode* start, int value);
 };
 
