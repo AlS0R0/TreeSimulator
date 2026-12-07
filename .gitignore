@@ -1,0 +1,5 @@
+# Qwen Code
+.qwen/
+.qwenignore
+QWEN.local.md
+gha-creds-*.json
