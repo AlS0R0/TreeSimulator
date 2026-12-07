@@ -17,6 +17,16 @@ set(PROJECT_SOURCES
     mainwindow.cpp
     mainwindow.h
     mainwindow.ui
+    avlTree.cpp
+    avlTree.h
+    rbTree.cpp
+    rbTree.h
+    splay.cpp
+    splay.h
+    treap.cpp
+    treap.h
+    implicitTreap.cpp
+    implicitTreap.h
 )
 
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)

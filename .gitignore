@@ -88,3 +88,4 @@ CMakeLists.txt.user*
 .qwenignore
 QWEN.local.md
 gha-creds-*.json
+QWEN.md
