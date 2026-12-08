@@ -19,6 +19,7 @@ QT_END_NAMESPACE
 class QGraphicsScene;
 class EdgeItem;
 class QLabel;
+class QSlider;
 class QSpinBox;
 class NodeItem;
 class SeaView;
@@ -38,6 +39,7 @@ private:
     void animate_insert();
     void make_edges(const treeLayout& layout);
     void fit_view();
+    void sync_zoom_slider();
     void enqueue(std::function<void()> op);
     void process_next();
     void finish_operation();
@@ -52,6 +54,7 @@ private:
     TreeKind current_ = TreeKind::kAvl;
     SeaView* view_ = nullptr;
     QGraphicsScene* scene_ = nullptr;
+    QSlider* zoom_slider_ = nullptr;
     QLabel* tree_name_ = nullptr;
     QSpinBox* range_lo_ = nullptr;
     QSpinBox* range_hi_ = nullptr;

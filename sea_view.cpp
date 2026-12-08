@@ -1,5 +1,6 @@
 #include "sea_view.h"
 
+#include <QKeyEvent>
 #include <QPainter>
 #include <QPainterPath>
 #include <QTimer>
@@ -30,6 +31,7 @@ SeaView::SeaView(QGraphicsScene* scene, QWidget* parent)
     setTransformationAnchor(QGraphicsView::AnchorUnderMouse);
     setResizeAnchor(QGraphicsView::AnchorViewCenter);
     setFrameShape(QFrame::NoFrame);
+    setFocusPolicy(Qt::StrongFocus);
 
     QTimer* timer = new QTimer(this);
     connect(timer, &QTimer::timeout, this, [this] {
@@ -42,12 +44,37 @@ void SeaView::set_tree_size(int count) {
     wave_target_ = std::clamp(1 + count / 6, 1, 10);
 }
 
+void SeaView::set_zoom(double value) {
+    double z = std::clamp(value, 0.1, 12.0);
+    QPointF center = mapToScene(viewport()->rect().center());
+    resetTransform();
+    scale(z, z);
+    centerOn(center);
+    emit zoom_changed(z);
+}
+
 void SeaView::wheelEvent(QWheelEvent* event) {
     double current = transform().m11();
-    double factor = event->angleDelta().y() > 0 ? 1.18 : 1.0 / 1.18;
+    double factor = event->angleDelta().y() > 0 ? 1.09 : 1.0 / 1.09;
     double next = current * factor;
     if (next < 0.1 || next > 12.0) return;
     scale(factor, factor);
+    emit zoom_changed(transform().m11());
+}
+
+void SeaView::keyPressEvent(QKeyEvent* event) {
+    QPointF step;
+    switch (event->key()) {
+    case Qt::Key_Left: step = QPointF(-80, 0); break;
+    case Qt::Key_Right: step = QPointF(80, 0); break;
+    case Qt::Key_Up: step = QPointF(0, -80); break;
+    case Qt::Key_Down: step = QPointF(0, 80); break;
+    default:
+        QGraphicsView::keyPressEvent(event);
+        return;
+    }
+    centerOn(mapToScene(viewport()->rect().center() + step.toPoint()));
+    event->accept();
 }
 
 void SeaView::tick_waves() {

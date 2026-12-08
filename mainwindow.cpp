@@ -17,11 +17,14 @@
 #include <QLineEdit>
 #include <QPropertyAnimation>
 #include <QPushButton>
+#include <QSlider>
 #include <QSpinBox>
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
 
+#include <algorithm>
+#include <cmath>
 #include <map>
 
 namespace {
@@ -88,6 +91,10 @@ MainWindow::MainWindow(QWidget *parent)
         "QScrollBar::handle:horizontal { background: rgba(140, 190, 255, 120);"
         " border-radius: 4px; min-width: 24px; }"
         "QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }"
+        "QSlider::groove:vertical { background: rgba(8, 26, 52, 160);"
+        " width: 6px; border-radius: 3px; }"
+        "QSlider::handle:vertical { background: #42a5f5; height: 26px;"
+        " margin: 0 -6px; border-radius: 6px; }"
     );
     build_ui();
     rebuild_scene();
@@ -104,8 +111,20 @@ void MainWindow::build_ui() {
     view_ = new SeaView(scene_, central);
 
     QGridLayout* grid = new QGridLayout(central);
-    grid->setContentsMargins(0, 0, 0, 0);
+    grid->setContentsMargins(0, 0, 6, 0);
     grid->addWidget(view_, 0, 0);
+
+    zoom_slider_ = new QSlider(Qt::Vertical, central);
+    zoom_slider_->setRange(0, 100);
+    zoom_slider_->setValue(48);
+    zoom_slider_->setFixedWidth(18);
+    grid->addWidget(zoom_slider_, 0, 1);
+    connect(zoom_slider_, &QSlider::valueChanged, this, [this](int v) {
+        view_->set_zoom(0.1 * std::pow(120.0, v / 100.0));
+    });
+    connect(view_, &SeaView::zoom_changed, this, [this](double) {
+        sync_zoom_slider();
+    });
 
     QWidget* panel = new QWidget(central);
     panel->setAttribute(Qt::WA_TranslucentBackground);
@@ -350,6 +369,7 @@ void MainWindow::fit_view() {
         view_->resetTransform();
         scene_->setSceneRect(-200, -150, 400, 300);
         view_->centerOn(0, 0);
+        sync_zoom_slider();
         return;
     }
 
@@ -363,6 +383,15 @@ void MainWindow::fit_view() {
         view_->resetTransform();
         view_->centerOn(bounds.center());
     }
+    sync_zoom_slider();
+}
+
+void MainWindow::sync_zoom_slider() {
+    double z = view_->transform().m11();
+    int v = int(100 * std::log(z / 0.1) / std::log(120.0));
+    zoom_slider_->blockSignals(true);
+    zoom_slider_->setValue(std::clamp(v, 0, 100));
+    zoom_slider_->blockSignals(false);
 }
 
 void MainWindow::enqueue(std::function<void()> op) {
