@@ -24,7 +24,7 @@ struct LayoutBuilder {
         out.is_red = node->is_red;
         out.is_rect = node->is_bnode;
         out.depth = depth;
-        out.y = depth * kLevelHeight;
+        out.y = depth;
 
         if (!out.is_rect) {
             int left = visit(node->children[0], depth + 1);
@@ -84,7 +84,18 @@ struct LayoutBuilder {
 treeLayout build_layout(const snapshotNode* root) {
     LayoutBuilder builder;
     builder.visit(root, 0);
-    builder.result.width = builder.next_slot * kSlotWidth;
-    builder.result.height = (builder.max_depth + 1) * kLevelHeight;
+
+    int levels = builder.max_depth + 1;
+    double span = builder.next_slot * kSlotWidth;
+    double level = kLevelHeight;
+    if (levels > 1) {
+        level = std::max(level, std::min(280.0, span / levels * 0.9));
+    }
+    for (layoutNode& node : builder.result.nodes) {
+        node.y *= level;
+    }
+
+    builder.result.width = span;
+    builder.result.height = levels * level;
     return builder.result;
 }
