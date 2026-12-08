@@ -3,6 +3,7 @@
 #include "treeSnapshot.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace {
 
@@ -86,16 +87,25 @@ treeLayout build_layout(const snapshotNode* root) {
     builder.visit(root, 0);
 
     int levels = builder.max_depth + 1;
-    double span = builder.next_slot * kSlotWidth;
-    double level = kLevelHeight;
-    if (levels > 1) {
-        level = std::max(level, std::min(280.0, span / levels * 0.9));
-    }
-    for (layoutNode& node : builder.result.nodes) {
-        node.y *= level;
+    std::vector<double> max_dx(levels, 0.0);
+    for (const layoutNode& node : builder.result.nodes) {
+        for (size_t j = 0; j < node.children.size(); ++j) {
+            const layoutNode& child = builder.result.nodes[node.children[j]];
+            double dx = std::abs(child.x - node.anchors[j]);
+            max_dx[child.depth] = std::max(max_dx[child.depth], dx);
+        }
     }
 
-    builder.result.width = span;
-    builder.result.height = levels * level;
+    std::vector<double> y(levels, 0.0);
+    for (int d = 1; d < levels; ++d) {
+        double gap = std::clamp(max_dx[d] * 0.9, kLevelHeight, 280.0);
+        y[d] = y[d - 1] + gap;
+    }
+    for (layoutNode& node : builder.result.nodes) {
+        node.y = y[node.depth];
+    }
+
+    builder.result.width = builder.next_slot * kSlotWidth;
+    builder.result.height = y.back() + kNodeRadius * 2;
     return builder.result;
 }
