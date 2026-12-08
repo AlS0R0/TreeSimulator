@@ -13,38 +13,38 @@ find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets)
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets)
 
 set(PROJECT_SOURCES
-    main.cpp
-    mainwindow.cpp
-    mainwindow.h
-    mainwindow.ui
-    avlTree.cpp
-    avlTree.h
-    rbTreeClrs.cpp
-    rbTree.h
-    bTreeClrs.cpp
-    bTree.h
-    splay.cpp
-    splay.h
-    treap.cpp
-    treap.h
-    implicitTreap.cpp
-    implicitTreap.h
-    treeSnapshot.cpp
-    treeSnapshot.h
-    tree_manager.cpp
-    tree_manager.h
-    tree_layout.cpp
-    tree_layout.h
-    node_item.cpp
-    node_item.h
-    edge_item.cpp
-    edge_item.h
-    splash_item.cpp
-    splash_item.h
-    kraken_item.cpp
-    kraken_item.h
-    sea_view.cpp
-    sea_view.h
+    gui/main.cpp
+    gui/mainwindow.cpp
+    gui/mainwindow.h
+    gui/mainwindow.ui
+    trees/avlTree.cpp
+    trees/avlTree.h
+    trees/rbTreeClrs.cpp
+    trees/rbTree.h
+    trees/bTreeClrs.cpp
+    trees/bTree.h
+    trees/splay.cpp
+    trees/splay.h
+    trees/treap.cpp
+    trees/treap.h
+    trees/implicitTreap.cpp
+    trees/implicitTreap.h
+    trees/treeSnapshot.cpp
+    trees/treeSnapshot.h
+    gui/tree_manager.cpp
+    gui/tree_manager.h
+    gui/tree_layout.cpp
+    gui/tree_layout.h
+    gui/node_item.cpp
+    gui/node_item.h
+    gui/edge_item.cpp
+    gui/edge_item.h
+    gui/splash_item.cpp
+    gui/splash_item.h
+    gui/kraken_item.cpp
+    gui/kraken_item.h
+    gui/sea_view.cpp
+    gui/sea_view.h
 )
 
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
@@ -71,6 +71,8 @@ else()
 endif()
 
 target_link_libraries(TreeSimulator PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
+
+target_include_directories(TreeSimulator PRIVATE trees gui)
 
 # Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.
 # If you are developing for iOS or macOS you should consider setting an
