@@ -233,6 +233,7 @@ void MainWindow::rebuild_scene() {
     }
     make_edges(layout);
     fit_view();
+    view_->set_tree_size(nodes_.size());
 }
 
 void MainWindow::animate_insert() {
@@ -308,6 +309,7 @@ void MainWindow::animate_insert() {
     }
 
     nodes_ = new_nodes;
+    view_->set_tree_size(nodes_.size());
 
     QTimer::singleShot(kGlideMs + 30, this, [this, layout, id] {
         if (id != rebuild_id_) return;

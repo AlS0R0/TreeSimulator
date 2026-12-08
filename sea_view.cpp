@@ -5,6 +5,7 @@
 #include <QTimer>
 #include <QWheelEvent>
 
+#include <algorithm>
 #include <cmath>
 
 namespace {
@@ -37,6 +38,10 @@ SeaView::SeaView(QGraphicsScene* scene, QWidget* parent)
     timer->start(33);
 }
 
+void SeaView::set_tree_size(int count) {
+    wave_target_ = std::clamp(1 + count / 6, 1, 10);
+}
+
 void SeaView::wheelEvent(QWheelEvent* event) {
     double current = transform().m11();
     double factor = event->angleDelta().y() > 0 ? 1.18 : 1.0 / 1.18;
@@ -54,7 +59,7 @@ void SeaView::tick_waves() {
     }
 
     spawn_in_ -= kTick;
-    if (spawn_in_ <= 0 && waves_.size() < 4) {
+    if (spawn_in_ <= 0 && waves_.size() < wave_target_) {
         std::uniform_real_distribution<double> fx(0.08, 0.92);
         std::uniform_real_distribution<double> fy(0.15, 0.9);
         std::uniform_real_distribution<double> fs(0.7, 1.5);
@@ -70,7 +75,7 @@ void SeaView::tick_waves() {
         spot.seed = fsd(rng_);
         waves_.push_back(spot);
 
-        std::uniform_real_distribution<double> fi(0.9, 2.2);
+        std::uniform_real_distribution<double> fi(0.35, 0.9);
         spawn_in_ = fi(rng_);
     }
     viewport()->update();
