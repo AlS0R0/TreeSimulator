@@ -19,8 +19,10 @@ set(PROJECT_SOURCES
     mainwindow.ui
     avlTree.cpp
     avlTree.h
-    rbTree.cpp
+    rbTreeClrs.cpp
     rbTree.h
+    bTreeClrs.cpp
+    bTree.h
     splay.cpp
     splay.h
     treap.cpp
