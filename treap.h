@@ -14,6 +14,8 @@ struct treapNode {
     left(nullptr), right(nullptr) {}
 };
 
+struct snapshotNode;
+
 class Treap {
  public:
      Treap();
@@ -22,6 +24,7 @@ class Treap {
      bool exist(int value);
      void insert(int value);
      void erase(int value);
+     snapshotNode* snapshot() const;
 
  private:
      treapNode* root;

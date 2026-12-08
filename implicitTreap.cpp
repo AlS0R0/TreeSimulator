@@ -1,4 +1,5 @@
 #include "implicitTreap.h"
+#include "treeSnapshot.h"
 
 #include <random>
 #include <utility>
@@ -29,6 +30,14 @@ void implicitTreap::insert(int pos, int value) {
 
     auto p = split(root, pos);
     root = merge(merge(p.first, new implicitNode(value)), p.second);
+}
+
+int implicitTreap::indexOf(int value) {
+    int n = size(root);
+    for (int i = 0; i < n; ++i) {
+        if (get(i) == value) return i;
+    }
+    return -1;
 }
 
 void implicitTreap::erase(int pos) {
@@ -109,4 +118,18 @@ implicitTreap::split(implicitNode* start, int k) {
         update(start);
         return {start, p.second};
     }
+}
+
+snapshotNode* implicitTreap::snapshot() const {
+    struct Builder {
+        static snapshotNode* build(implicitNode* p) {
+            if (!p) return nullptr;
+            snapshotNode* s = new snapshotNode();
+            s->keys.push_back(p->key);
+            s->children.push_back(build(p->left));
+            s->children.push_back(build(p->right));
+            return s;
+        }
+    };
+    return Builder::build(root);
 }

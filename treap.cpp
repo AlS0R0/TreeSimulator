@@ -1,4 +1,5 @@
 #include "treap.h"
+#include "treeSnapshot.h"
 
 #include <random>
 #include <utility>
@@ -96,4 +97,18 @@ bool Treap::find(treapNode* start, int value) {
     }
 
     return false;
+}
+
+snapshotNode* Treap::snapshot() const {
+    struct Builder {
+        static snapshotNode* build(treapNode* p) {
+            if (!p) return nullptr;
+            snapshotNode* s = new snapshotNode();
+            s->keys.push_back(p->key);
+            s->children.push_back(build(p->left));
+            s->children.push_back(build(p->right));
+            return s;
+        }
+    };
+    return Builder::build(root);
 }

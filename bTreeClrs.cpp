@@ -1,4 +1,5 @@
 #include "bTree.h"
+#include "treeSnapshot.h"
 
 
 bTree::bTree() : root(nullptr) {}
@@ -238,4 +239,20 @@ void bTree::merge(bNode* p, int idx) {
     p->children.erase(p->children.begin() + idx + 1);
 
     delete sibling;
+}
+
+snapshotNode* bTree::snapshot() const {
+    struct Builder {
+        static snapshotNode* build(bNode* p) {
+            if (!p) return nullptr;
+            snapshotNode* s = new snapshotNode();
+            s->keys = p->keys;
+            s->is_bnode = true;
+            for (bNode* child : p->children) {
+                s->children.push_back(build(child));
+            }
+            return s;
+        }
+    };
+    return Builder::build(root);
 }

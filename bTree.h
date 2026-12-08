@@ -9,6 +9,8 @@ struct bNode {
     explicit bNode(bool leaf_) : leaf(leaf_) {}
 };
 
+struct snapshotNode;
+
 class bTree {
  public:
      bTree();
@@ -17,6 +19,7 @@ class bTree {
      bool exist(int value);
      void insert(int value);
      void erase(int value);
+     snapshotNode* snapshot() const;
 
  private:
      static constexpr int kT = 3;

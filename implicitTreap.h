@@ -16,14 +16,18 @@ struct implicitNode {
     left(nullptr), right(nullptr) {}
 };
 
+struct snapshotNode;
+
 class implicitTreap {
  public:
      implicitTreap();
      ~implicitTreap();
 
      int get(int pos);
+     int indexOf(int value);
      void insert(int pos, int value);
      void erase(int pos);
+     snapshotNode* snapshot() const;
 
  private:
      implicitNode* root;

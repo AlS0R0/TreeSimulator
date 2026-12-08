@@ -1,4 +1,5 @@
 #include "avlTree.h"
+#include "treeSnapshot.h"
 
 #include <random>
 #include <utility>
@@ -176,4 +177,18 @@ Node* avlTree::RLr(Node* p) {
 
     p->right = Rr(p->right);
     return Lr(p);
+}
+
+snapshotNode* avlTree::snapshot() const {
+    struct Builder {
+        static snapshotNode* build(Node* p) {
+            if (!p) return nullptr;
+            snapshotNode* s = new snapshotNode();
+            s->keys.push_back(p->key);
+            s->children.push_back(build(p->left));
+            s->children.push_back(build(p->right));
+            return s;
+        }
+    };
+    return Builder::build(root);
 }

@@ -8,6 +8,8 @@ struct splayNode {
     left(nullptr), right(nullptr) {}
 };
 
+struct snapshotNode;
+
 class SplayTree {
  public:
      SplayTree();
@@ -16,6 +18,7 @@ class SplayTree {
      bool exist(int value);
      void insert(int value);
      void erase(int value);
+     snapshotNode* snapshot() const;
 
  private:
      splayNode* root;

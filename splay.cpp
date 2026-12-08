@@ -1,4 +1,5 @@
 #include "splay.h"
+#include "treeSnapshot.h"
 
 // конструктор и деструктор
 SplayTree::SplayTree() : root(nullptr) {}
@@ -121,6 +122,20 @@ splayNode* SplayTree::zag(splayNode* p) {
     p->right = tmp->left;
     tmp->left = p;
     return tmp;
+}
+
+snapshotNode* SplayTree::snapshot() const {
+    struct Builder {
+        static snapshotNode* build(splayNode* p) {
+            if (!p) return nullptr;
+            snapshotNode* s = new snapshotNode();
+            s->keys.push_back(p->key);
+            s->children.push_back(build(p->left));
+            s->children.push_back(build(p->right));
+            return s;
+        }
+    };
+    return Builder::build(root);
 }
 
 /*

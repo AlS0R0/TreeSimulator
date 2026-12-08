@@ -8,6 +8,8 @@ struct rbNode {
     parent(nullptr), left(nullptr), right(nullptr) {}
 };
 
+struct snapshotNode;
+
 class rbTree {
  public:
      rbTree();
@@ -16,6 +18,7 @@ class rbTree {
      bool exist(int value);
      void insert(int value);
      void erase(int value);
+     snapshotNode* snapshot() const;
 
  private:
      rbNode* root;

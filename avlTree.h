@@ -9,6 +9,8 @@ struct Node {
     left(nullptr), right(nullptr) {}
 };
 
+struct snapshotNode;
+
 class avlTree {
  public:
      avlTree();
@@ -17,6 +19,7 @@ class avlTree {
      bool exist(int value);
      void insert(int value);
      void erase(int value);
+     snapshotNode* snapshot() const;
 
  private:
      Node* root;

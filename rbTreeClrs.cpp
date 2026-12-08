@@ -1,4 +1,5 @@
 #include "rbTree.h"
+#include "treeSnapshot.h"
 
 
 rbTree::rbTree() {
@@ -273,4 +274,19 @@ void rbTree::eraseFixup(rbNode* x) {
     }
 
     x->is_red = false;
+}
+
+snapshotNode* rbTree::snapshot() const {
+    struct Builder {
+        static snapshotNode* build(rbNode* p, rbNode* nil) {
+            if (p == nil) return nullptr;
+            snapshotNode* s = new snapshotNode();
+            s->keys.push_back(p->key);
+            s->is_red = p->is_red;
+            s->children.push_back(build(p->left, nil));
+            s->children.push_back(build(p->right, nil));
+            return s;
+        }
+    };
+    return Builder::build(root, nil);
 }
