@@ -29,6 +29,22 @@ set(PROJECT_SOURCES
     treap.h
     implicitTreap.cpp
     implicitTreap.h
+    treeSnapshot.cpp
+    treeSnapshot.h
+    tree_manager.cpp
+    tree_manager.h
+    tree_layout.cpp
+    tree_layout.h
+    node_item.cpp
+    node_item.h
+    edge_item.cpp
+    edge_item.h
+    splash_item.cpp
+    splash_item.h
+    kraken_item.cpp
+    kraken_item.h
+    sea_view.cpp
+    sea_view.h
 )
 
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
