@@ -24,6 +24,7 @@ TreeKind TreeManager::kind_at(int index) {
 }
 
 void TreeManager::insert(int value) {
+    if (avl_.exist(value)) return;
     avl_.insert(value);
     rb_.insert(value);
     b_.insert(value);
