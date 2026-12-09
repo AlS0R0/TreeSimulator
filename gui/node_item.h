@@ -18,6 +18,7 @@ public:
     std::vector<int> keys() const;
     bool is_rect() const;
     void set_red(bool red);
+    void set_highlight(bool on);
 
 signals:
     void key_clicked(int key);
@@ -32,5 +33,6 @@ private:
     bool is_red_;
     bool is_rect_;
     bool rb_mode_;
+    bool highlight_ = false;
     double width_;
 };

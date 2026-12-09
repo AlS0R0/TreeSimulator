@@ -48,6 +48,7 @@ private:
     void request_random();
     void request_erase(int value);
     NodeItem* find_node(int value) const;
+    NodeItem* find_successor(NodeItem* victim) const;
 
     Ui::MainWindow *ui;
     TreeManager manager_;

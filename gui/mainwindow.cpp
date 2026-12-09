@@ -9,12 +9,15 @@
 #include "tree_layout.h"
 #include "treeSnapshot.h"
 
+#include <QFont>
 #include <QFrame>
 #include <QGraphicsScene>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPainter>
+#include <QPointer>
 #include <QPropertyAnimation>
 #include <QPushButton>
 #include <QSlider>
@@ -58,6 +61,34 @@ QString key_signature(const std::vector<int>& keys) {
     }
     return signature;
 }
+
+class FlyKeyItem : public QGraphicsObject {
+public:
+    explicit FlyKeyItem(const QString& text) : text_(text) {
+        font_.setPixelSize(13);
+        font_.setBold(true);
+        QFontMetricsF metrics(font_);
+        QSizeF size = metrics.size(Qt::TextSingleLine, text_);
+        rect_ = QRectF(-size.width() / 2, -size.height() / 2,
+                       size.width(), size.height());
+    }
+
+    QRectF boundingRect() const override {
+        return rect_;
+    }
+
+    void paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*) override {
+        painter->setRenderHint(QPainter::TextAntialiasing);
+        painter->setFont(font_);
+        painter->setPen(QColor(255, 213, 79));
+        painter->drawText(rect_, Qt::AlignCenter, text_);
+    }
+
+private:
+    QString text_;
+    QFont font_;
+    QRectF rect_;
+};
 
 }
 
@@ -449,6 +480,53 @@ void MainWindow::request_erase(int value) {
             finish_operation();
             return;
         }
+
+        NodeItem* successor = nullptr;
+        if (current_ == TreeKind::kAvl || current_ == TreeKind::kRedBlack) {
+            successor = find_successor(victim);
+        }
+        if (successor && successor != victim) {
+            successor->set_highlight(true);
+            QPointer<NodeItem> succ_guard(successor);
+            QPointer<NodeItem> victim_guard(victim);
+            QPointF from = successor->pos();
+            QPointF to = victim->pos();
+            int key = successor->keys()[0];
+            QTimer::singleShot(1900, this,
+                               [this, succ_guard, victim_guard, from, to, key] {
+                if (!succ_guard || !victim_guard) return;
+
+                FlyKeyItem* fly = new FlyKeyItem(QString::number(key));
+                fly->setZValue(40);
+                fly->setPos(from);
+                scene_->addItem(fly);
+
+                QPropertyAnimation* move = new QPropertyAnimation(fly, "pos", fly);
+                move->setDuration(500);
+                move->setStartValue(from);
+                move->setEndValue(to);
+                move->setEasingCurve(QEasingCurve::OutCubic);
+                connect(move, &QPropertyAnimation::finished, this, [this, fly] {
+                    QPropertyAnimation* fade =
+                        new QPropertyAnimation(fly, "opacity", fly);
+                    fade->setDuration(200);
+                    fade->setStartValue(1.0);
+                    fade->setEndValue(0.0);
+                    connect(fade, &QPropertyAnimation::finished,
+                            fly, &QObject::deleteLater);
+                    fade->start();
+                });
+                move->start();
+
+                QPropertyAnimation* fade = new QPropertyAnimation(
+                    succ_guard.data(), "opacity", succ_guard.data());
+                fade->setDuration(500);
+                fade->setStartValue(succ_guard->opacity());
+                fade->setEndValue(0.0);
+                fade->start();
+            });
+        }
+
         KrakenItem* kraken = new KrakenItem(victim);
         kraken->setPos(victim->pos());
         scene_->addItem(kraken);
@@ -464,6 +542,37 @@ NodeItem* MainWindow::find_node(int value) const {
     for (NodeItem* item : nodes_) {
         for (int key : item->keys()) {
             if (key == value) return item;
+        }
+    }
+    return nullptr;
+}
+
+NodeItem* MainWindow::find_successor(NodeItem* victim) const {
+    snapshotNode* snap = manager_.snapshot(current_);
+    treeLayout layout = build_layout(snap);
+    delete snap;
+
+    int vi = -1;
+    for (size_t i = 0; i < layout.nodes.size(); ++i) {
+        if (std::abs(layout.nodes[i].x - victim->pos().x()) < 0.5 &&
+            std::abs(layout.nodes[i].y - victim->pos().y()) < 0.5) {
+            vi = static_cast<int>(i);
+            break;
+        }
+    }
+    if (vi < 0 || layout.nodes[vi].children.size() != 2) return nullptr;
+
+    int cur = layout.nodes[vi].children[1];
+    while (!layout.nodes[cur].children.empty() &&
+           layout.nodes[layout.nodes[cur].children[0]].x < layout.nodes[cur].x) {
+        cur = layout.nodes[cur].children[0];
+    }
+
+    const layoutNode& sn = layout.nodes[cur];
+    for (NodeItem* item : nodes_) {
+        if (std::abs(item->pos().x() - sn.x) < 0.5 &&
+            std::abs(item->pos().y() - sn.y) < 0.5) {
+            return item;
         }
     }
     return nullptr;

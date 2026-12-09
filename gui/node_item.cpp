@@ -54,13 +54,19 @@ void NodeItem::set_red(bool red) {
     update();
 }
 
+void NodeItem::set_highlight(bool on) {
+    if (highlight_ == on) return;
+    highlight_ = on;
+    update();
+}
+
 QRectF NodeItem::boundingRect() const {
     if (is_rect_) {
-        return QRectF(-width_ / 2 - 2, -kRectHeight / 2 - 2,
-                      width_ + 4, kRectHeight + 4);
+        return QRectF(-width_ / 2 - 6, -kRectHeight / 2 - 6,
+                      width_ + 12, kRectHeight + 12);
     }
-    return QRectF(-kNodeRadius - 2, -kNodeRadius - 2,
-                  kNodeRadius * 2 + 4, kNodeRadius * 2 + 4);
+    return QRectF(-kNodeRadius - 6, -kNodeRadius - 6,
+                  kNodeRadius * 2 + 12, kNodeRadius * 2 + 12);
 }
 
 QPainterPath NodeItem::shape() const {
@@ -128,6 +134,17 @@ void NodeItem::paint(QPainter* painter, const QStyleOptionGraphicsItem* option,
         painter->setFont(fit_font(text, kNodeRadius * 2 - 10));
         painter->setPen(contrast_color(fill));
         painter->drawText(rect, Qt::AlignCenter, text);
+    }
+
+    if (highlight_) {
+        painter->setPen(QPen(QColor(255, 213, 79), 3));
+        painter->setBrush(Qt::NoBrush);
+        if (is_rect_) {
+            painter->drawRoundedRect(QRectF(-width_ / 2 - 4, -kRectHeight / 2 - 4,
+                                            width_ + 8, kRectHeight + 8), 10, 10);
+        } else {
+            painter->drawEllipse(QPointF(0, 0), kNodeRadius + 4, kNodeRadius + 4);
+        }
     }
 }
 
