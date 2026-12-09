@@ -1,0 +1,7 @@
+<RCC>
+    <qresource prefix="/assets">
+        <file>kraken_head.png</file>
+        <file>kraken_tentacles.png</file>
+        <file>wave_group.png</file>
+    </qresource>
+</RCC>

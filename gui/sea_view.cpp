@@ -2,7 +2,7 @@
 
 #include <QKeyEvent>
 #include <QPainter>
-#include <QPainterPath>
+#include <QPixmap>
 #include <QTimer>
 #include <QWheelEvent>
 
@@ -13,15 +13,6 @@ namespace {
 
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kTick = 0.033;
-
-QPainterPath hump_path(double w, double h) {
-    QPainterPath path;
-    path.moveTo(0, 0);
-    path.cubicTo(w * 0.18, -h * 0.25, w * 0.28, -h, w * 0.38, -h);
-    path.cubicTo(w * 0.52, -h * 0.9, w * 0.72, -h * 0.3, w, 0);
-    path.closeSubpath();
-    return path;
-}
 
 }
 
@@ -109,52 +100,16 @@ void SeaView::tick_waves() {
 }
 
 void SeaView::paint_wave(QPainter* painter, const WaveSpot& spot) {
+    static const QPixmap wave(QStringLiteral(":/assets/wave_group.png"));
     double alpha = std::sin(kPi * spot.age / spot.life);
+    double w = 150 * spot.scale;
+    double h = w * wave.height() / wave.width();
     painter->save();
+    painter->setRenderHint(QPainter::SmoothPixmapTransform);
+    painter->setOpacity(alpha);
     painter->translate(spot.pos);
-    painter->scale(spot.scale, spot.scale);
-
-    const double offsets[][3] = {
-        {-60, 12, 0.8}, {55, 8, 0.9}, {0, 0, 1.0}
-    };
-    for (int k = 0; k < 3; ++k) {
-        double w = 95 * offsets[k][2];
-        double h = 24 * offsets[k][2];
-        painter->save();
-        painter->translate(offsets[k][0], offsets[k][1]);
-
-        painter->setPen(Qt::NoPen);
-        painter->setBrush(QColor(16, 58, 102, int(200 * alpha)));
-        painter->drawPath(hump_path(w, h));
-
-        QPainterPath face;
-        face.moveTo(w * 0.05, -h * 0.1);
-        face.cubicTo(w * 0.18, -h * 0.3, w * 0.27, -h * 0.9, w * 0.37, -h * 0.95);
-        face.cubicTo(w * 0.3, -h * 0.6, w * 0.2, -h * 0.25, w * 0.12, -h * 0.05);
-        face.closeSubpath();
-        painter->setBrush(QColor(120, 180, 230, int(80 * alpha)));
-        painter->drawPath(face);
-
-        QPainterPath crest;
-        crest.moveTo(w * 0.2, -h * 0.62);
-        crest.cubicTo(w * 0.27, -h * 0.95, w * 0.31, -h * 1.02, w * 0.38, -h * 1.0);
-        crest.cubicTo(w * 0.46, -h * 0.97, w * 0.52, -h * 0.85, w * 0.58, -h * 0.7);
-        painter->setPen(QPen(QColor(255, 255, 255, int(230 * alpha)), 2.4,
-                             Qt::SolidLine, Qt::RoundCap));
-        painter->setBrush(Qt::NoBrush);
-        painter->drawPath(crest);
-
-        painter->setPen(Qt::NoPen);
-        painter->setBrush(QColor(255, 255, 255, int(200 * alpha)));
-        for (int d = 0; d < 4; ++d) {
-            double f = ((spot.seed + k * 37 + d * 61) % 100) / 100.0;
-            double dx = w * (0.22 + 0.34 * f);
-            double dy = -h * (0.8 + 0.25 * ((spot.seed + d * 13) % 7) / 7.0);
-            double r = 1.2 + 1.3 * ((spot.seed + d * 29) % 5) / 5.0;
-            painter->drawEllipse(QPointF(dx, dy), r, r);
-        }
-        painter->restore();
-    }
+    if (spot.seed % 2) painter->scale(-1, 1);
+    painter->drawPixmap(QRectF(-w / 2, -h / 2, w, h), wave, wave.rect());
     painter->restore();
 }
 
