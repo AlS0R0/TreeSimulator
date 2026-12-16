@@ -2,5 +2,7 @@
     <qresource prefix="/assets">
         <file>kraken_head.png</file>
         <file>kraken_tentacles.png</file>
+        <file>kraken_head_anim.png</file>
+        <file>kraken_tentacles_anim.png</file>
     </qresource>
 </RCC>
