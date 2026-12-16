@@ -1,22 +1,26 @@
 #pragma once
 
-#include <QGraphicsView>
+#include <QQuickWidget>
 
-class QKeyEvent;
+class SeaBridge;
 
-class SeaView : public QGraphicsView {
+class SeaView : public QQuickWidget {
     Q_OBJECT
 
 public:
-    explicit SeaView(QGraphicsScene* scene, QWidget* parent = nullptr);
+    explicit SeaView(QWidget* parent = nullptr);
 
+    SeaBridge* bridge() const;
+    double zoom() const;
     void set_zoom(double value);
+    void fit(const QRectF& bounds);
+    void reset_view();
 
 signals:
     void zoom_changed(double value);
 
-protected:
-    void drawBackground(QPainter* painter, const QRectF& rect) override;
-    void wheelEvent(QWheelEvent* event) override;
-    void keyPressEvent(QKeyEvent* event) override;
+private:
+    void apply_view(double zoom, double cx, double cy);
+
+    SeaBridge* bridge_ = nullptr;
 };

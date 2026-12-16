@@ -9,8 +9,8 @@ set(CMAKE_AUTORCC ON)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets)
+find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets Quick QuickWidgets)
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets Quick QuickWidgets)
 
 set(PROJECT_SOURCES
     assets/assets.qrc
@@ -36,16 +36,11 @@ set(PROJECT_SOURCES
     gui/tree_manager.h
     gui/tree_layout.cpp
     gui/tree_layout.h
-    gui/node_item.cpp
-    gui/node_item.h
-    gui/edge_item.cpp
-    gui/edge_item.h
-    gui/splash_item.cpp
-    gui/splash_item.h
-    gui/kraken_item.cpp
-    gui/kraken_item.h
+    gui/sea_bridge.cpp
+    gui/sea_bridge.h
     gui/sea_view.cpp
     gui/sea_view.h
+    gui/qml/qml.qrc
 )
 
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
@@ -71,7 +66,11 @@ else()
     endif()
 endif()
 
-target_link_libraries(TreeSimulator PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
+target_link_libraries(TreeSimulator PRIVATE
+    Qt${QT_VERSION_MAJOR}::Widgets
+    Qt${QT_VERSION_MAJOR}::Quick
+    Qt${QT_VERSION_MAJOR}::QuickWidgets
+)
 
 target_include_directories(TreeSimulator PRIVATE trees gui)
 

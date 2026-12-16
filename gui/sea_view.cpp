@@ -1,63 +1,62 @@
 #include "sea_view.h"
 
-#include <QKeyEvent>
-#include <QPainter>
-#include <QWheelEvent>
+#include "sea_bridge.h"
+
+#include <QQmlContext>
+#include <QQuickItem>
 
 #include <algorithm>
+#include <cmath>
 
-SeaView::SeaView(QGraphicsScene* scene, QWidget* parent)
-    : QGraphicsView(scene, parent) {
-    setRenderHint(QPainter::Antialiasing);
-    setTransformationAnchor(QGraphicsView::AnchorUnderMouse);
-    setResizeAnchor(QGraphicsView::AnchorViewCenter);
-    setFrameShape(QFrame::NoFrame);
+SeaView::SeaView(QWidget* parent) : QQuickWidget(parent) {
+    bridge_ = new SeaBridge(this);
+    rootContext()->setContextProperty("bridge", bridge_);
+    setResizeMode(SizeRootObjectToView);
+    setSource(QUrl(QStringLiteral("qrc:/qml/SeaView.qml")));
     setFocusPolicy(Qt::StrongFocus);
+
+    QQuickItem* root = rootObject();
+    connect(root, SIGNAL(view_zoom_changed(double)),
+            this, SIGNAL(zoom_changed(double)));
+}
+
+SeaBridge* SeaView::bridge() const {
+    return bridge_;
+}
+
+double SeaView::zoom() const {
+    return rootObject()->property("zoom").toDouble();
 }
 
 void SeaView::set_zoom(double value) {
     double z = std::clamp(value, 0.1, 12.0);
-    QPointF center = mapToScene(viewport()->rect().center());
-    resetTransform();
-    scale(z, z);
-    centerOn(center);
-    emit zoom_changed(z);
+    QQuickItem* root = rootObject();
+    double cx = root->property("cx").toDouble();
+    double cy = root->property("cy").toDouble();
+    apply_view(z, cx, cy);
 }
 
-void SeaView::wheelEvent(QWheelEvent* event) {
-    double current = transform().m11();
-    double factor = event->angleDelta().y() > 0 ? 1.09 : 1.0 / 1.09;
-    double next = current * factor;
-    if (next < 0.1 || next > 12.0) return;
-    scale(factor, factor);
-    emit zoom_changed(transform().m11());
-}
-
-void SeaView::keyPressEvent(QKeyEvent* event) {
-    QPointF step;
-    switch (event->key()) {
-    case Qt::Key_Left: step = QPointF(-80, 0); break;
-    case Qt::Key_Right: step = QPointF(80, 0); break;
-    case Qt::Key_Up: step = QPointF(0, -80); break;
-    case Qt::Key_Down: step = QPointF(0, 80); break;
-    default:
-        QGraphicsView::keyPressEvent(event);
+void SeaView::fit(const QRectF& bounds) {
+    if (bounds.isNull()) {
+        reset_view();
         return;
     }
-    centerOn(mapToScene(viewport()->rect().center() + step.toPoint()));
-    event->accept();
+    double vw = width();
+    double vh = height();
+    double z = std::min(vw / bounds.width(), vh / bounds.height());
+    if (z > 1.4) z = 1.0;
+    z = std::clamp(z, 0.1, 12.0);
+    apply_view(z, bounds.center().x(), bounds.center().y());
 }
 
-void SeaView::drawBackground(QPainter* painter, const QRectF&) {
-    painter->save();
-    painter->resetTransform();
-    QRectF area = viewport()->rect();
+void SeaView::reset_view() {
+    apply_view(1.0, 0.0, 0.0);
+}
 
-    QLinearGradient sea(area.topLeft(), area.bottomLeft());
-    sea.setColorAt(0, QColor(7, 22, 45));
-    sea.setColorAt(0.6, QColor(9, 34, 66));
-    sea.setColorAt(1, QColor(12, 45, 84));
-    painter->fillRect(area, sea);
-
-    painter->restore();
+void SeaView::apply_view(double zoom, double cx, double cy) {
+    QQuickItem* root = rootObject();
+    root->setProperty("cx", cx);
+    root->setProperty("cy", cy);
+    root->setProperty("zoom", zoom);
+    emit zoom_changed(zoom);
 }

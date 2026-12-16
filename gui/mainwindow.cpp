@@ -1,24 +1,16 @@
 #include "mainwindow.h"
 #include "./ui_mainwindow.h"
 
-#include "kraken_item.h"
-#include "edge_item.h"
-#include "node_item.h"
+#include "sea_bridge.h"
 #include "sea_view.h"
-#include "splash_item.h"
 #include "tree_layout.h"
 #include "treeSnapshot.h"
 
-#include <QFont>
 #include <QFrame>
-#include <QGraphicsScene>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
-#include <QPainter>
-#include <QPointer>
-#include <QPropertyAnimation>
 #include <QPushButton>
 #include <QSlider>
 #include <QSpinBox>
@@ -62,33 +54,13 @@ QString key_signature(const std::vector<int>& keys) {
     return signature;
 }
 
-class FlyKeyItem : public QGraphicsObject {
-public:
-    explicit FlyKeyItem(const QString& text) : text_(text) {
-        font_.setPixelSize(13);
-        font_.setBold(true);
-        QFontMetricsF metrics(font_);
-        QSizeF size = metrics.size(Qt::TextSingleLine, text_);
-        rect_ = QRectF(-size.width() / 2, -size.height() / 2,
-                       size.width(), size.height());
+QString node_signature(const SeaNode& node) {
+    QString signature;
+    for (int key : node.keys) {
+        signature += QString::number(key) + ',';
     }
-
-    QRectF boundingRect() const override {
-        return rect_;
-    }
-
-    void paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*) override {
-        painter->setRenderHint(QPainter::TextAntialiasing);
-        painter->setFont(font_);
-        painter->setPen(QColor(255, 213, 79));
-        painter->drawText(rect_, Qt::AlignCenter, text_);
-    }
-
-private:
-    QString text_;
-    QFont font_;
-    QRectF rect_;
-};
+    return signature;
+}
 
 }
 
@@ -118,7 +90,7 @@ MainWindow::MainWindow(QWidget *parent)
         "QScrollBar:vertical { background: rgba(8, 26, 52, 120); width: 8px; }"
         "QScrollBar::handle:vertical { background: rgba(140, 190, 255, 120);"
         " border-radius: 4px; min-height: 24px; }"
-        "QScrollBar:horizontal { background: rgba(8, 26, 52, 120); height: 8px; }"
+        "QScrollBar::horizontal { background: rgba(8, 26, 52, 120); height: 8px; }"
         "QScrollBar::handle:horizontal { background: rgba(140, 190, 255, 120);"
         " border-radius: 4px; min-width: 24px; }"
         "QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }"
@@ -129,6 +101,15 @@ MainWindow::MainWindow(QWidget *parent)
     );
     build_ui();
     rebuild_scene();
+
+    connect(view_->bridge(), &SeaBridge::key_clicked, this, [this](int key) {
+        request_erase(key);
+    });
+    connect(view_->bridge(), &SeaBridge::kraken_finished, this, [this] {
+        manager_.erase(erase_pending_);
+        rebuild_scene();
+        finish_operation();
+    });
 }
 
 MainWindow::~MainWindow()
@@ -138,8 +119,7 @@ MainWindow::~MainWindow()
 
 void MainWindow::build_ui() {
     QWidget* central = ui->centralwidget;
-    scene_ = new QGraphicsScene(this);
-    view_ = new SeaView(scene_, central);
+    view_ = new SeaView(central);
 
     QGridLayout* grid = new QGridLayout(central);
     grid->setContentsMargins(0, 0, 6, 0);
@@ -263,26 +243,30 @@ void MainWindow::build_ui() {
 
 void MainWindow::rebuild_scene() {
     ++rebuild_id_;
-    scene_->clear();
-    nodes_.clear();
-    edges_.clear();
+    view_->bridge()->set_animating(false);
 
     snapshotNode* snap = manager_.snapshot(current_);
     treeLayout layout = build_layout(snap);
     delete snap;
 
+    nodes_.clear();
     bool rb_mode = current_ == TreeKind::kRedBlack;
     for (const layoutNode& node : layout.nodes) {
-        NodeItem* item = new NodeItem(node, rb_mode);
-        item->setPos(node.x, node.y);
-        scene_->addItem(item);
-        nodes_.push_back(item);
-        connect(item, &NodeItem::key_clicked, this, [this](int key) {
-            request_erase(key);
-        });
+        SeaNode state;
+        state.id = next_node_id_++;
+        state.keys = QVector<int>(node.keys.begin(), node.keys.end());
+        state.x = node.x;
+        state.y = node.y;
+        state.width = node.width;
+        state.is_rect = node.is_rect;
+        state.is_red = node.is_red;
+        state.rb_mode = rb_mode;
+        nodes_.push_back(state);
     }
-    make_edges(layout);
+    edges_ = build_edges(layout);
+    view_->bridge()->reset(nodes_, edges_);
     fit_view();
+    view_->bridge()->set_animating(true);
 }
 
 void MainWindow::animate_insert() {
@@ -292,90 +276,80 @@ void MainWindow::animate_insert() {
 
     int id = ++rebuild_id_;
     bool rb_mode = current_ == TreeKind::kRedBlack;
+    SeaBridge* bridge = view_->bridge();
+    bridge->edges()->set_opacity(0.0);
 
-    for (EdgeItem* edge : edges_) {
-        QPropertyAnimation* fade = new QPropertyAnimation(edge, "opacity", edge);
-        fade->setDuration(180);
-        fade->setStartValue(edge->opacity());
-        fade->setEndValue(0.0);
-        connect(fade, &QPropertyAnimation::finished, edge, &QObject::deleteLater);
-        fade->start();
-    }
-    edges_.clear();
-
-    std::map<QString, QVector<NodeItem*>> old_by_key;
-    for (NodeItem* item : nodes_) {
-        old_by_key[key_signature(item->keys())].push_back(item);
+    std::map<QString, QVector<int>> old_by_key;
+    for (const SeaNode& node : nodes_) {
+        old_by_key[node_signature(node)].push_back(node.id);
     }
 
-    QVector<NodeItem*> new_nodes;
+    QVector<SeaNode> new_nodes;
+    QVector<int> spawned;
     for (const layoutNode& node : layout.nodes) {
         QString signature = key_signature(node.keys);
-        NodeItem* item = nullptr;
+        SeaNode state;
+        state.keys = QVector<int>(node.keys.begin(), node.keys.end());
+        state.x = node.x;
+        state.y = node.y;
+        state.width = node.width;
+        state.is_rect = node.is_rect;
+        state.is_red = node.is_red;
+        state.rb_mode = rb_mode;
+
         auto it = old_by_key.find(signature);
         if (it != old_by_key.end() && !it->second.isEmpty()) {
-            item = it->second.takeFirst();
-            item->set_red(node.is_red);
+            state.id = it->second.takeFirst();
+            bridge->nodes()->update(state.id, state.x, state.y, state.is_red);
         } else {
-            item = new NodeItem(node, rb_mode);
-            item->setPos(node.x, node.y + 70);
-            item->setOpacity(0);
-            scene_->addItem(item);
-            connect(item, &NodeItem::key_clicked, this, [this](int key) {
-                request_erase(key);
-            });
-
-            QPropertyAnimation* fade = new QPropertyAnimation(item, "opacity", item);
-            fade->setDuration(kGlideMs);
-            fade->setStartValue(0.0);
-            fade->setEndValue(1.0);
-            fade->start();
-
-            SplashItem* splash = new SplashItem(30);
-            splash->setPos(node.x, node.y);
-            scene_->addItem(splash);
+            state.id = next_node_id_++;
+            SeaNode spawn = state;
+            spawn.y += 70;
+            bridge->nodes()->append(spawn, 0.0);
+            spawned.push_back(state.id);
         }
-
-        QPropertyAnimation* move = new QPropertyAnimation(item, "pos", item);
-        move->setDuration(kGlideMs);
-        move->setStartValue(item->pos());
-        move->setEndValue(QPointF(node.x, node.y));
-        move->setEasingCurve(QEasingCurve::OutCubic);
-        move->start();
-
-        new_nodes.push_back(item);
+        new_nodes.push_back(state);
     }
 
     for (auto& entry : old_by_key) {
-        for (NodeItem* item : entry.second) {
-            QPropertyAnimation* fade = new QPropertyAnimation(item, "opacity", item);
-            fade->setDuration(250);
-            fade->setStartValue(item->opacity());
-            fade->setEndValue(0.0);
-            connect(fade, &QPropertyAnimation::finished, item, &QObject::deleteLater);
-            fade->start();
+        for (int old_id : entry.second) {
+            bridge->nodes()->set_opacity(old_id, 0.0);
+            QTimer::singleShot(260, this, [this, old_id, id] {
+                if (id != rebuild_id_) return;
+                view_->bridge()->nodes()->remove(old_id);
+            });
         }
+    }
+
+    if (!spawned.isEmpty()) {
+        QTimer::singleShot(30, this, [this, spawned, new_nodes, id] {
+            if (id != rebuild_id_) return;
+            for (const SeaNode& node : new_nodes) {
+                if (std::find(spawned.begin(), spawned.end(), node.id) ==
+                    spawned.end()) {
+                    continue;
+                }
+                view_->bridge()->nodes()->update(node.id, node.x, node.y,
+                                                 node.is_red);
+                view_->bridge()->nodes()->set_opacity(node.id, 1.0);
+            }
+        });
     }
 
     nodes_ = new_nodes;
 
     QTimer::singleShot(kGlideMs + 30, this, [this, layout, id] {
         if (id != rebuild_id_) return;
-        make_edges(layout);
-        for (EdgeItem* edge : edges_) {
-            edge->setOpacity(0);
-            QPropertyAnimation* fade = new QPropertyAnimation(edge, "opacity", edge);
-            fade->setDuration(220);
-            fade->setStartValue(0.0);
-            fade->setEndValue(1.0);
-            fade->start();
-        }
+        edges_ = build_edges(layout);
+        view_->bridge()->edges()->reset(edges_, 0.0);
+        view_->bridge()->edges()->set_opacity(1.0);
         fit_view();
         finish_operation();
     });
 }
 
-void MainWindow::make_edges(const treeLayout& layout) {
+QVector<SeaEdge> MainWindow::build_edges(const treeLayout& layout) {
+    QVector<SeaEdge> edges;
     for (size_t i = 0; i < layout.nodes.size(); ++i) {
         const layoutNode& parent = layout.nodes[i];
         double parent_bottom = parent.y
@@ -384,39 +358,36 @@ void MainWindow::make_edges(const treeLayout& layout) {
             const layoutNode& child = layout.nodes[parent.children[j]];
             double child_top = child.y
                                - (child.is_rect ? kRectHeight / 2 : kNodeRadius);
-            EdgeItem* edge = new EdgeItem(
-                QPointF(parent.anchors[j], parent_bottom),
-                QPointF(child.x, child_top));
-            scene_->addItem(edge);
-            edges_.push_back(edge);
+            SeaEdge edge;
+            edge.x1 = parent.anchors[j];
+            edge.y1 = parent_bottom;
+            edge.x2 = child.x;
+            edge.y2 = child_top;
+            edges.push_back(edge);
         }
     }
+    return edges;
 }
 
 void MainWindow::fit_view() {
     if (nodes_.isEmpty()) {
-        view_->resetTransform();
-        scene_->setSceneRect(-200, -150, 400, 300);
-        view_->centerOn(0, 0);
+        view_->reset_view();
         sync_zoom_slider();
         return;
     }
 
     QRectF bounds;
-    for (NodeItem* item : nodes_) {
-        bounds |= item->sceneBoundingRect();
+    for (const SeaNode& node : nodes_) {
+        double w = node.is_rect ? node.width : kNodeRadius * 2;
+        double h = node.is_rect ? kRectHeight : kNodeRadius * 2;
+        bounds |= QRectF(node.x - w / 2, node.y - h / 2, w, h);
     }
-    scene_->setSceneRect(bounds.adjusted(-80, -80, 80, 80));
-    view_->fitInView(scene_->sceneRect(), Qt::KeepAspectRatio);
-    if (view_->transform().m11() > 1.4) {
-        view_->resetTransform();
-        view_->centerOn(bounds.center());
-    }
+    view_->fit(bounds.adjusted(-80, -80, 80, 80));
     sync_zoom_slider();
 }
 
 void MainWindow::sync_zoom_slider() {
-    double z = view_->transform().m11();
+    double z = view_->zoom();
     int v = int(100 * std::log(z / 0.1) / std::log(120.0));
     zoom_slider_->blockSignals(true);
     zoom_slider_->setValue(std::clamp(v, 0, 100));
@@ -473,7 +444,7 @@ void MainWindow::request_erase(int value) {
             finish_operation();
             return;
         }
-        NodeItem* victim = find_node(value);
+        const SeaNode* victim = find_node(value);
         if (!victim) {
             manager_.erase(value);
             rebuild_scene();
@@ -481,81 +452,46 @@ void MainWindow::request_erase(int value) {
             return;
         }
 
-        NodeItem* successor = nullptr;
+        const SeaNode* successor = nullptr;
         if (current_ == TreeKind::kAvl || current_ == TreeKind::kRedBlack) {
             successor = find_successor(victim);
         }
-        if (successor && successor != victim) {
-            successor->set_highlight(true);
-            QPointer<NodeItem> succ_guard(successor);
-            QPointer<NodeItem> victim_guard(victim);
-            QPointF from = successor->pos();
-            QPointF to = victim->pos();
-            int key = successor->keys()[0];
-            QTimer::singleShot(1900, this,
-                               [this, succ_guard, victim_guard, from, to, key] {
-                if (!succ_guard || !victim_guard) return;
-
-                FlyKeyItem* fly = new FlyKeyItem(QString::number(key));
-                fly->setZValue(40);
-                fly->setPos(from);
-                scene_->addItem(fly);
-
-                QPropertyAnimation* move = new QPropertyAnimation(fly, "pos", fly);
-                move->setDuration(500);
-                move->setStartValue(from);
-                move->setEndValue(to);
-                move->setEasingCurve(QEasingCurve::OutCubic);
-                connect(move, &QPropertyAnimation::finished, this, [this, fly] {
-                    QPropertyAnimation* fade =
-                        new QPropertyAnimation(fly, "opacity", fly);
-                    fade->setDuration(200);
-                    fade->setStartValue(1.0);
-                    fade->setEndValue(0.0);
-                    connect(fade, &QPropertyAnimation::finished,
-                            fly, &QObject::deleteLater);
-                    fade->start();
-                });
-                move->start();
-
-                QPropertyAnimation* fade = new QPropertyAnimation(
-                    succ_guard.data(), "opacity", succ_guard.data());
-                fade->setDuration(500);
-                fade->setStartValue(succ_guard->opacity());
-                fade->setEndValue(0.0);
-                fade->start();
+        if (successor && successor->id != victim->id) {
+            int succ_id = successor->id;
+            QPointF from(successor->x, successor->y);
+            QPointF to(victim->x, victim->y);
+            int key = successor->keys[0];
+            view_->bridge()->nodes()->set_highlight(succ_id, true);
+            QTimer::singleShot(1900, this, [this, succ_id, from, to, key] {
+                view_->bridge()->spawn_fly(from.x(), from.y(), to.x(), to.y(),
+                                           QString::number(key));
+                view_->bridge()->nodes()->set_opacity(succ_id, 0.0);
             });
         }
 
-        KrakenItem* kraken = new KrakenItem(victim);
-        kraken->setPos(victim->pos());
-        scene_->addItem(kraken);
-        connect(kraken, &KrakenItem::finished, this, [this, value] {
-            manager_.erase(value);
-            rebuild_scene();
-            finish_operation();
-        }, Qt::QueuedConnection);
+        erase_pending_ = value;
+        view_->bridge()->spawn_kraken(victim->x, victim->y, victim->id);
     });
 }
 
-NodeItem* MainWindow::find_node(int value) const {
-    for (NodeItem* item : nodes_) {
-        for (int key : item->keys()) {
-            if (key == value) return item;
+const SeaNode* MainWindow::find_node(int value) const {
+    for (const SeaNode& node : nodes_) {
+        for (int key : node.keys) {
+            if (key == value) return &node;
         }
     }
     return nullptr;
 }
 
-NodeItem* MainWindow::find_successor(NodeItem* victim) const {
+const SeaNode* MainWindow::find_successor(const SeaNode* victim) const {
     snapshotNode* snap = manager_.snapshot(current_);
     treeLayout layout = build_layout(snap);
     delete snap;
 
     int vi = -1;
     for (size_t i = 0; i < layout.nodes.size(); ++i) {
-        if (std::abs(layout.nodes[i].x - victim->pos().x()) < 0.5 &&
-            std::abs(layout.nodes[i].y - victim->pos().y()) < 0.5) {
+        if (std::abs(layout.nodes[i].x - victim->x) < 0.5 &&
+            std::abs(layout.nodes[i].y - victim->y) < 0.5) {
             vi = static_cast<int>(i);
             break;
         }
@@ -569,10 +505,9 @@ NodeItem* MainWindow::find_successor(NodeItem* victim) const {
     }
 
     const layoutNode& sn = layout.nodes[cur];
-    for (NodeItem* item : nodes_) {
-        if (std::abs(item->pos().x() - sn.x) < 0.5 &&
-            std::abs(item->pos().y() - sn.y) < 0.5) {
-            return item;
+    for (const SeaNode& node : nodes_) {
+        if (std::abs(node.x - sn.x) < 0.5 && std::abs(node.y - sn.y) < 0.5) {
+            return &node;
         }
     }
     return nullptr;

@@ -1,0 +1,9 @@
+<RCC>
+    <qresource prefix="/qml">
+        <file>SeaView.qml</file>
+        <file>Node.qml</file>
+        <file>Edge.qml</file>
+        <file>Kraken.qml</file>
+        <file>FlyKey.qml</file>
+    </qresource>
+</RCC>
