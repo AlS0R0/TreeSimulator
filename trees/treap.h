@@ -26,11 +26,16 @@ class Treap {
      void erase(int value);
      snapshotNode* snapshot() const;
 
+     bool empty() const;
+     treapNode* split_off(int value);
+     treapNode* release_root();
+     void adopt_root(treapNode* r);
+     static treapNode* merge(treapNode* lhs, treapNode* rhs);
+
  private:
      treapNode* root;
 
      void clear(treapNode* start);
-     treapNode* merge(treapNode* lhs, treapNode* rhs);
      std::pair<treapNode*, treapNode*> split(treapNode* root, int value);
      bool find(treapNode* start, int value);
 };

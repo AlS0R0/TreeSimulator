@@ -43,6 +43,31 @@ void Treap::erase(int value) {
 }
 
 
+bool Treap::empty() const {
+    return root == nullptr;
+}
+
+
+treapNode* Treap::split_off(int value) {
+    auto p = split(root, value);
+    root = p.first;
+    return p.second;
+}
+
+
+treapNode* Treap::release_root() {
+    treapNode* r = root;
+    root = nullptr;
+    return r;
+}
+
+
+void Treap::adopt_root(treapNode* r) {
+    clear(root);
+    root = r;
+}
+
+
 void Treap::clear(treapNode* start) {
     if (!start) return;
     if (start->left) clear(start->left);

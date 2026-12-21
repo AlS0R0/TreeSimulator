@@ -9,7 +9,9 @@
 
 #include <QString>
 
+#include <memory>
 #include <random>
+#include <vector>
 
 struct snapshotNode;
 
@@ -38,15 +40,24 @@ public:
     bool exist(TreeKind kind, int value);
     void splay(int value);
     void reset();
+    bool split(TreeKind kind, int value);
+    bool merge(TreeKind kind, int root_a, int root_b);
+    int part_count(TreeKind kind) const;
     snapshotNode* snapshot(TreeKind kind) const;
+    std::vector<snapshotNode*> forest(TreeKind kind) const;
 
 private:
+    void merge_treap_parts();
+    void merge_implicit_parts();
+
     avlTree avl_;
     rbTree rb_;
     bTree b_;
     SplayTree splay_;
     Treap treap_;
     implicitTreap implicit_;
+    std::vector<std::unique_ptr<Treap>> treap_extra_;
+    std::vector<std::unique_ptr<implicitTreap>> implicit_extra_;
     int implicit_size_ = 0;
     std::mt19937 rng_;
 };

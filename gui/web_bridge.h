@@ -23,6 +23,8 @@ public:
     Q_INVOKABLE QVariantMap reset();
     Q_INVOKABLE QVariantMap splay(int value);
     Q_INVOKABLE QVariantMap search(int value);
+    Q_INVOKABLE QVariantMap split(int value);
+    Q_INVOKABLE QVariantMap merge(int root_a, int root_b);
 
 private:
     static TreeKind kind_from_string(const QString& kind);

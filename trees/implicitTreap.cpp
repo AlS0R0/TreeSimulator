@@ -49,6 +49,31 @@ void implicitTreap::erase(int pos) {
     root = merge(p1.first, p2.second);
 }
 
+bool implicitTreap::empty() const {
+    return root == nullptr;
+}
+
+
+implicitNode* implicitTreap::split_off(int k) {
+    auto p = split(root, k);
+    root = p.first;
+    return p.second;
+}
+
+
+implicitNode* implicitTreap::release_root() {
+    implicitNode* r = root;
+    root = nullptr;
+    return r;
+}
+
+
+void implicitTreap::adopt_root(implicitNode* r) {
+    clear(root);
+    root = r;
+}
+
+
 // вспомогательные операции
 void implicitTreap::clear(implicitNode* start) {
     if (!start) return;

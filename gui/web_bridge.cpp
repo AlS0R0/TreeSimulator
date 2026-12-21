@@ -72,10 +72,12 @@ int WebBridge::build(const snapshotNode* n) {
 QVariantMap WebBridge::state() {
     nodes_.clear();
     used_.assign(prev_.size(), false);
-    snapshotNode* root = manager_.snapshot(kind_);
-    const bool has_root = root != nullptr;
-    const int root_id = build(root);
-    delete root;
+    QVariantList root_ids;
+    for (snapshotNode* root : manager_.forest(kind_)) {
+        const int root_id = build(root);
+        if (root) root_ids << root_id;
+        delete root;
+    }
     prev_.clear();
     for (const QVariant& v : nodes_) {
         const QVariantMap m = v.toMap();
@@ -86,7 +88,8 @@ QVariantMap WebBridge::state() {
     QVariantMap out;
     out[QStringLiteral("tree")] = kind_to_string(kind_);
     out[QStringLiteral("nodes")] = nodes_;
-    out[QStringLiteral("root")] = has_root ? QVariant(root_id) : QVariant();
+    out[QStringLiteral("root")] = root_ids.isEmpty() ? QVariant() : root_ids.first();
+    out[QStringLiteral("roots")] = root_ids;
     return out;
 }
 
@@ -128,5 +131,19 @@ QVariantMap WebBridge::search(int value) {
     const bool found = manager_.exist(kind_, value);
     QVariantMap out = state();
     out[QStringLiteral("found")] = found;
+    return out;
+}
+
+QVariantMap WebBridge::split(int value) {
+    const bool ok = manager_.split(kind_, value);
+    QVariantMap out = state();
+    out[QStringLiteral("ok")] = ok;
+    return out;
+}
+
+QVariantMap WebBridge::merge(int root_a, int root_b) {
+    const bool ok = manager_.merge(kind_, root_a, root_b);
+    QVariantMap out = state();
+    out[QStringLiteral("ok")] = ok;
     return out;
 }
