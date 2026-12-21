@@ -599,18 +599,6 @@ function toggleBurrow(key        ) {
     snd(v.openTarget > 0.5 ? "open" : "close");
 }
 
-function setAllOpen(open         ) {
-    if (S.tree === "btree") return;
-    for (const v of views.values()) {
-        if (v.sinking >= 0) continue;
-        if ((v.openTarget > 0.5) !== open) {
-            v.openTarget = open ? 1 : 0;
-            effects.push({ kind: "dust", x: v.x, y: v.y, start: time, dur: 0.7, fired: false });
-        }
-    }
-}
-
-
 function clearScene() {
     views.clear();
     effects.length = 0;
@@ -1584,8 +1572,6 @@ bindToggle("tAutoFit", "autoFit");
     relayout(true, false);
     relocateMoved(old);
 });
-(document.getElementById("bOpen")                     ).addEventListener("click", () => setAllOpen(true));
-(document.getElementById("bClose")                     ).addEventListener("click", () => setAllOpen(false));
 (document.getElementById("bReset")                     ).addEventListener("click", resetAll);
 (document.getElementById("bFit")                     ).addEventListener("click", fitView);
 (document.getElementById("bPng")                     ).addEventListener("click", () => {
