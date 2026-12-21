@@ -3,6 +3,7 @@
 #include "treeSnapshot.h"
 
 #include <algorithm>
+#include <functional>
 
 TreeManager::TreeManager() : rng_(std::random_device{}()) {}
 
@@ -64,6 +65,35 @@ void TreeManager::insert_random(int count, int lo, int hi) {
 
 bool TreeManager::contains(int value) {
     return avl_.exist(value);
+}
+
+bool TreeManager::exist(TreeKind kind, int value) {
+    switch (kind) {
+    case TreeKind::kAvl: return avl_.exist(value);
+    case TreeKind::kRedBlack: return rb_.exist(value);
+    case TreeKind::kBTree: return b_.exist(value);
+    case TreeKind::kSplay: return splay_.exist(value);
+    case TreeKind::kTreap: return treap_.exist(value);
+    case TreeKind::kImplicitTreap: return implicit_.indexOf(value) >= 0;
+    }
+    return false;
+}
+
+void TreeManager::splay(int value) {
+    splay_.exist(value);
+}
+
+void TreeManager::reset() {
+    std::vector<int> keys;
+    std::function<void(const snapshotNode*)> collect = [&](const snapshotNode* n) {
+        if (!n) return;
+        for (int k : n->keys) keys.push_back(k);
+        for (const snapshotNode* c : n->children) collect(c);
+    };
+    snapshotNode* root = avl_.snapshot();
+    collect(root);
+    delete root;
+    for (int k : keys) erase(k);
 }
 
 snapshotNode* TreeManager::snapshot(TreeKind kind) const {

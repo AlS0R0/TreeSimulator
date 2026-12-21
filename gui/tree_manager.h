@@ -35,6 +35,9 @@ public:
     bool erase(int value);
     void insert_random(int count, int lo, int hi);
     bool contains(int value);
+    bool exist(TreeKind kind, int value);
+    void splay(int value);
+    void reset();
     snapshotNode* snapshot(TreeKind kind) const;
 
 private:
