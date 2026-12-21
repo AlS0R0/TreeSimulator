@@ -630,10 +630,9 @@ function rebuildViews() {
     }
 }
 
-async function loadPreset() {
+async function resetAll() {
     clearScene();
     await model.reset();
-    for (const k of [42, 20, 60, 10, 30, 50, 70, 5, 15, 25, 35]) await model.insert(k);
     rebuildViews();
     fitView();
 }
@@ -1587,14 +1586,7 @@ bindToggle("tAutoFit", "autoFit");
 });
 (document.getElementById("bOpen")                     ).addEventListener("click", () => setAllOpen(true));
 (document.getElementById("bClose")                     ).addEventListener("click", () => setAllOpen(false));
-(document.getElementById("bDig")                     ).addEventListener("click", () => {
-    const keys = model.keys();
-    if (keys.length) deleteKey(keys[Math.floor(Math.random() * keys.length)]);
-});
-(document.getElementById("bAnt")                     ).addEventListener("click", () => {
-    if (edgeList.length) ants.push(newAnt(Math.floor(Math.random() * edgeList.length)));
-});
-(document.getElementById("bReset")                     ).addEventListener("click", loadPreset);
+(document.getElementById("bReset")                     ).addEventListener("click", resetAll);
 (document.getElementById("bFit")                     ).addEventListener("click", fitView);
 (document.getElementById("bPng")                     ).addEventListener("click", () => {
     const a = document.createElement("a");
@@ -1712,10 +1704,7 @@ new ResizeObserver(resize).observe(canvas);
 resize();
 syncTreeUI();
 async function boot() {
-    clearScene();
-    await model.reset();
-    rebuildViews();
-    fitView();
+    await resetAll();
     requestAnimationFrame(frame);
 }
 if (window.qt && window.qt.webChannelTransport) {
