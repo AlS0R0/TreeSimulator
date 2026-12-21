@@ -9,15 +9,13 @@ set(CMAKE_AUTORCC ON)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets Quick QuickWidgets)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets Quick QuickWidgets)
+find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets WebEngineWidgets WebChannel)
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets WebEngineWidgets WebChannel)
 
 set(PROJECT_SOURCES
-    assets/assets.qrc
     gui/main.cpp
     gui/mainwindow.cpp
     gui/mainwindow.h
-    gui/mainwindow.ui
     trees/avlTree.cpp
     trees/avlTree.h
     trees/rbTreeClrs.cpp
@@ -34,13 +32,9 @@ set(PROJECT_SOURCES
     trees/treeSnapshot.h
     gui/tree_manager.cpp
     gui/tree_manager.h
-    gui/tree_layout.cpp
-    gui/tree_layout.h
-    gui/sea_bridge.cpp
-    gui/sea_bridge.h
-    gui/sea_view.cpp
-    gui/sea_view.h
-    gui/qml/qml.qrc
+    gui/web_bridge.cpp
+    gui/web_bridge.h
+    gui/web/web.qrc
 )
 
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
@@ -68,8 +62,8 @@ endif()
 
 target_link_libraries(TreeSimulator PRIVATE
     Qt${QT_VERSION_MAJOR}::Widgets
-    Qt${QT_VERSION_MAJOR}::Quick
-    Qt${QT_VERSION_MAJOR}::QuickWidgets
+    Qt${QT_VERSION_MAJOR}::WebEngineWidgets
+    Qt${QT_VERSION_MAJOR}::WebChannel
 )
 
 target_include_directories(TreeSimulator PRIVATE trees gui)

@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TreeSimulator — Формикарий</title>
+</head>
+<body>
+<style>
+    :root {
+        --sand: #d8b06a;
+        --sand-2: #c69a52;
+        --sand-deep: #a97e3f;
+        --sand-light: #f0d9a8;
+        --soil: #20150e;
+        --soil-2: #2c1d13;
+        --soil-3: #3a2818;
+        --paper: #f6e7c6;
+        --mute: #c8b18d;
+        --dim: #9b8666;
+        --grass: #8ac926;
+        --grass-deep: #5f9418;
+        --amber: #ffb703;
+        --red: #e5383b;
+        --line: rgba(216, 176, 106, 0.22);
+        --line-2: rgba(216, 176, 106, 0.4);
+        --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+        --nav-h: 56px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+        font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+        color: var(--paper);
+        background: linear-gradient(180deg, #241811 0%, #20150e 40%, #1b110b 100%);
+        line-height: 1.5;
+    }
+    nav {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: var(--nav-h);
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 0 20px;
+        background: linear-gradient(180deg, rgba(32, 21, 14, 0.95), rgba(32, 21, 14, 0.85));
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--line);
+    }
+    .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        font-size: 14px;
+        color: var(--sand-light);
+        white-space: nowrap;
+    }
+    .brand .dot {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, var(--sand-light), var(--sand-deep));
+        box-shadow: 0 0 12px rgba(255, 183, 3, 0.6);
+    }
+    .brand small {
+        font-family: var(--mono);
+        font-weight: 400;
+        color: var(--dim);
+        letter-spacing: 0.08em;
+        font-size: 11px;
+    }
+    .navlinks { display: flex; gap: 4px; margin-left: auto; }
+    .navlinks a {
+        font-family: var(--mono);
+        font-size: 12px;
+        letter-spacing: 0.06em;
+        text-decoration: none;
+        color: var(--mute);
+        padding: 7px 11px;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        white-space: nowrap;
+        transition: 0.2s;
+    }
+    .navlinks a:hover { color: var(--sand-light); background: rgba(216, 176, 106, 0.1); }
+    .navbtns { display: flex; gap: 8px; }
+    button { font-family: var(--mono); cursor: pointer; }
+    .btn {
+        font-size: 12px;
+        letter-spacing: 0.04em;
+        padding: 8px 13px;
+        border-radius: 9px;
+        border: 1px solid var(--line-2);
+        background: linear-gradient(180deg, var(--soil-3), var(--soil-2));
+        color: var(--sand-light);
+        transition: 0.18s;
+        white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--amber); color: var(--amber); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0) scale(0.98); }
+    .btn.primary {
+        background: linear-gradient(180deg, var(--amber), #d99a00);
+        color: #241811;
+        border-color: #ffd766;
+        font-weight: 700;
+    }
+    .btn.primary:hover { color: #000; }
+    .btn.danger { border-color: rgba(229, 56, 59, 0.5); color: #ff9a9c; }
+    .btn.danger:hover { border-color: var(--red); color: var(--red); }
+    .btn.success { border-color: rgba(138, 201, 38, 0.5); color: #c4ea8a; }
+    .btn.success:hover { border-color: var(--grass); color: var(--grass); }
+    .btn.on {
+        background: linear-gradient(180deg, var(--grass), var(--grass-deep));
+        color: #12200a;
+        border-color: #b6e86a;
+        font-weight: 700;
+    }
+    .wrap { max-width: 1400px; margin: 0 auto; padding: 0 20px; }
+    section { padding: calc(var(--nav-h) + 18px) 0 26px; scroll-margin-top: var(--nav-h); }
+    .kicker {
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.28em;
+        color: var(--grass);
+        text-transform: uppercase;
+        margin-bottom: 8px;
+    }
+    h1 { font-size: clamp(26px, 3.6vw, 40px); line-height: 1.1; font-weight: 800; color: var(--sand-light); }
+    h1 em { font-style: normal; color: var(--amber); }
+    .lede { color: var(--mute); max-width: 760px; font-size: 14px; margin-top: 8px; }
+    .stagegrid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 330px;
+        gap: 18px;
+        margin-top: 20px;
+        align-items: start;
+    }
+    .stagewrap {
+        position: relative;
+        border: 1px solid var(--line-2);
+        border-radius: 16px;
+        overflow: hidden;
+        background: #0f0a06;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+    #stage { display: block; width: 100%; height: 600px; cursor: crosshair; }
+    .stagehud { position: absolute; left: 12px; top: 12px; display: flex; gap: 8px; pointer-events: none; }
+    .hud {
+        font-family: var(--mono);
+        font-size: 11px;
+        padding: 5px 9px;
+        border-radius: 8px;
+        background: rgba(20, 13, 8, 0.72);
+        border: 1px solid var(--line);
+        color: var(--sand-light);
+    }
+    .hud b { color: var(--amber); }
+    .controls {
+        position: sticky;
+        top: calc(var(--nav-h) + 14px);
+        border: 1px solid var(--line-2);
+        border-radius: 16px;
+        background: linear-gradient(180deg, rgba(58, 40, 24, 0.92), rgba(44, 29, 19, 0.92));
+        padding: 16px;
+        max-height: calc(100vh - var(--nav-h) - 28px);
+        overflow-y: auto;
+        box-shadow: 0 14px 40px rgba(0, 0, 0, 0.4);
+        scrollbar-width: thin;
+    }
+    .controls h3 {
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.22em;
+        color: var(--grass);
+        text-transform: uppercase;
+        margin: 14px 0 10px;
+    }
+    .controls h3:first-child { margin-top: 0; }
+    .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .seg button {
+        font-size: 11px;
+        padding: 8px 4px;
+        border-radius: 8px;
+        border: 1px solid var(--line-2);
+        background: var(--soil-2);
+        color: var(--mute);
+        transition: 0.15s;
+    }
+    .seg button:hover { color: var(--sand-light); }
+    .seg button.on {
+        background: linear-gradient(180deg, var(--sand), var(--sand-2));
+        color: #241811;
+        font-weight: 700;
+        border-color: var(--sand-light);
+    }
+    .ctl { margin-bottom: 10px; }
+    .ctl label {
+        display: flex;
+        justify-content: space-between;
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--mute);
+        margin-bottom: 4px;
+    }
+    .ctl label output { color: var(--amber); font-weight: 700; }
+    .ctl input[type=range] { width: 100%; accent-color: var(--amber); cursor: pointer; }
+    .ctl select {
+        width: 100%;
+        padding: 7px 8px;
+        border-radius: 8px;
+        border: 1px solid var(--line-2);
+        background: var(--soil-2);
+        color: var(--paper);
+        font-family: var(--mono);
+        font-size: 12px;
+        cursor: pointer;
+    }
+    .ctl select option:disabled { color: var(--dim); }
+    .row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+    .row input[type=number] {
+        width: 100%;
+        min-width: 0;
+        padding: 6px 8px;
+        border-radius: 8px;
+        border: 1px solid var(--line-2);
+        background: rgba(255, 255, 255, 0.07);
+        color: var(--paper);
+        font: inherit;
+        font-size: 12px;
+    }
+    .row .btn { flex: 0 0 96px; text-align: center; }
+    .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .tgl {
+        font-size: 11px;
+        padding: 7px 6px;
+        border-radius: 8px;
+        border: 1px solid var(--line-2);
+        background: var(--soil-2);
+        color: var(--mute);
+        transition: 0.15s;
+    }
+    .tgl.on {
+        background: rgba(138, 201, 38, 0.16);
+        color: #c4ea8a;
+        border-color: rgba(138, 201, 38, 0.5);
+    }
+    .btnrow { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .btnrow .btn { padding: 8px 6px; font-size: 11px; text-align: center; }
+    .divider { height: 1px; background: var(--line); margin: 14px 0; }
+    .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 14px;
+        margin-top: 18px;
+    }
+    .card {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: linear-gradient(180deg, var(--soil-3), var(--soil-2));
+        overflow: hidden;
+        transition: 0.2s;
+    }
+    .card:hover { transform: translateY(-3px); border-color: var(--line-2); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45); }
+    .card canvas { display: block; width: 100%; height: 132px; background: #171009; border-bottom: 1px solid var(--line); }
+    .cbody { padding: 13px 14px 15px; }
+    .cbody h4 { font-size: 15px; font-weight: 800; color: var(--sand-light); margin-bottom: 6px; }
+    .cbody p { font-size: 12.5px; color: var(--mute); }
+    .canim {
+        margin-top: 8px;
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--dim);
+        border-left: 2px solid var(--grass-deep);
+        padding-left: 8px;
+    }
+    footer {
+        border-top: 1px solid var(--line);
+        margin-top: 40px;
+        padding: 22px 0 34px;
+        color: var(--dim);
+        font-size: 12px;
+        font-family: var(--mono);
+    }
+    @media (max-width: 1020px) {
+        .stagegrid { grid-template-columns: 1fr; }
+        .controls { position: static; max-height: none; }
+        #stage { height: 440px; }
+        .navlinks { display: none; }
+    }
+</style>
+<nav>
+    <div class="brand"><span class="dot"></span>ФОРМИКАРИЙ<small>asset-lab v2.0</small></div>
+    <div class="navlinks">
+        <a href="#stage-sec">Полигон</a>
+        <a href="#catalog">Каталог ассетов</a>
+    </div>
+    <div class="navbtns">
+        <button class="btn on" id="soundBtn">Звук: вкл</button>
+        <button class="btn primary" id="bPng">PNG сцены ↓</button>
+        <button class="btn primary" id="bSheet">Шит муравья ↓</button>
+    </div>
+</nav>
+<div class="wrap">
+    <section id="stage-sec">
+        <h1>Муравьиная колония<br>как <em>визуализатор деревьев</em></h1>
+        <div class="stagegrid">
+            <div class="stagewrap">
+                <canvas id="stage"></canvas>
+                <div class="stagehud">
+                    <span class="hud">FPS <b id="hudFps">60</b></span>
+                </div>
+            </div>
+            <aside class="controls">
+                <h3>Дерево</h3>
+                <div class="ctl">
+                    <select id="treeSel">
+                        <option value="avl" selected>AVL</option>
+                        <option value="rb">Красно-чёрное</option>
+                        <option value="btree">B-tree — брёвна</option>
+                        <option value="splay">Splay</option>
+                        <option value="treap">Treap</option>
+                        <option value="implicit">Implicit treap</option>
+                    </select>
+                </div>
+                <h3>Операции</h3>
+                <div class="row">
+                    <input id="iInsert" type="number" value="42">
+                    <button id="bInsert" class="btn success">Вставить</button>
+                </div>
+                <div class="row">
+                    <input id="iErase" type="number" value="20">
+                    <button id="bErase" class="btn danger">Удалить</button>
+                </div>
+                <div class="row">
+                    <input id="iFind" type="number" value="30">
+                    <button id="bFind" class="btn">Найти</button>
+                </div>
+                <div class="row" id="splayRow" style="display:none">
+                    <input id="iSplay" type="number" value="30">
+                    <button id="bSplay" class="btn">Splay</button>
+                </div>
+                <div class="row">
+                    <input id="iCount" type="number" value="5">
+                    <input id="iLo" type="number" value="-100">
+                    <input id="iHi" type="number" value="100">
+                    <button id="bRandom" class="btn">Рандом</button>
+                </div>
+                <h3>Полигон</h3>
+                <div class="ctl"><label>Муравьёв на дорожку (макс) <output id="oAnts">8</output></label><input type="range" id="cAnts" min="0" max="12" step="1" value="8"></div>
+                <div class="ctl"><label>Масштаб муравьёв <output id="oAntSize">0.50</output></label><input type="range" id="cAntSize" min="0.3" max="2" step="0.05" value="0.5"></div>
+                <div class="ctl"><label>Скорость <output id="oSpeed">1.0</output></label><input type="range" id="cSpeed" min="0.2" max="3" step="0.1" value="1"></div>
+                <div class="ctl"><label>Размер красного <output id="oRedSize">2.2</output></label><input type="range" id="cRedSize" min="0.5" max="5" step="0.1" value="2.2"></div>
+                <div class="ctl"><label>Скорость красного, px/s <output id="oRedSpeed">30</output></label><input type="range" id="cRedSpeed" min="5" max="120" step="1" value="30"></div>
+                <div class="ctl"><label>Травинок <output id="oGrass">6</output></label><input type="range" id="cGrass" min="0" max="12" step="1" value="6"></div>
+                <div class="ctl"><label>Камней <output id="oStones">16</output></label><input type="range" id="cStones" min="0" max="40" step="1" value="16"></div>
+                <div class="ctl"><label>Цветов <output id="oFlowers">10</output></label><input type="range" id="cFlowers" min="0" max="40" step="1" value="10"></div>
+                <div class="ctl"><label>Изометрия норок <output id="oIso">0.82</output></label><input type="range" id="cIso" min="0.5" max="1" step="0.02" value="0.82"></div>
+                <h3>Эффекты</h3>
+                <div class="ctl"><label>Жизнь следа, с <output id="oTrail">1.4</output></label><input type="range" id="cTrail" min="0.3" max="3" step="0.1" value="1.4"></div>
+                <div class="ctl"><label>Размер следов <output id="oTrailW">1.50</output></label><input type="range" id="cTrailW" min="0.5" max="3" step="0.25" value="1.5"></div>
+                <div class="ctl"><label>Пыль / частицы <output id="oDust">1.0</output></label><input type="range" id="cDust" min="0" max="3" step="0.1" value="1"></div>
+                <div class="toggles">
+                    <button class="tgl on" id="tTrails">Следы</button>
+                    <button class="tgl on" id="tShadow">Тени</button>
+                    <button class="tgl on" id="tLabels">Ключи</button>
+                    <button class="tgl on" id="tFollow">Привязка камеры</button>
+                </div>
+                <div class="divider"></div>
+                <h3>Действия</h3>
+                <div class="btnrow">
+                    <button class="btn" id="bOpen">Открыть все</button>
+                    <button class="btn" id="bClose">Закрыть все</button>
+                    <button class="btn danger" id="bDig">Копнуть</button>
+                    <button class="btn" id="bAnt">+ Муравей</button>
+                    <button class="btn" id="bReset">Сброс</button>
+                    <button class="btn" id="bFit">Вписать дерево</button>
+                </div>
+            </aside>
+        </div>
+    </section>
+    <section id="catalog">
+        <div class="kicker">каталог · живые превью тем же кодом</div>
+        <h1 style="font-size:clamp(22px,3vw,32px)">Ассеты и их анимации</h1>
+        <p class="lede">Каждая карточка рисуется тем же кодом, что и полигон. Что выглядит хорошо здесь — переносится во фронт один-в-один.</p>
+        <div class="cards">
+            <div class="card">
+                <canvas id="pvAnt"></canvas>
+                <div class="cbody">
+                    <h4>Муравей с ножками</h4>
+                    <p>Три сегмента тела, усики, шесть ножек на синусоиде с фазой. Путь — хаотичная волна поперёк ребра, корпус смотрит по касательной к пути. Тень — эллипс под брюшком.</p>
+                    <div class="canim">walk: sin(t*14 + phase + leg*1.1), wave: sin(t*9)+sin(t*23)</div>
+                </div>
+            </div>
+            <div class="card">
+                <canvas id="pvBurrow"></canvas>
+                <div class="cbody">
+                    <h4>Норка: открыть/закрыть</h4>
+                    <p>Холмик + тёмный вход, масштаб входа по ease, пыль в моменты перехода. Клик по норке на полигоне закапывает её лопаткой.</p>
+                    <div class="canim">open: ease(cycle), dust на переходах</div>
+                </div>
+            </div>
+            <div class="card">
+                <canvas id="pvDig"></canvas>
+                <div class="cbody">
+                    <h4>Лопатка: закопать узел</h4>
+                    <p>Замах синусоидой, обрушение холмика, выброс пыли. Привязана к удалению ключа.</p>
+                    <div class="canim">swing sin(p*TAU), collapse ease((p-0.55)/0.4)</div>
+                </div>
+            </div>
+            <div class="card">
+                <canvas id="pvTrail"></canvas>
+                <div class="cbody">
+                    <h4>Следы лапок</h4>
+                    <p>Маленькие отпечатки по шагам муравья, чередование лево/право, затухание по возрасту. Без линий и свечения.</p>
+                    <div class="canim">step >= 5*scale, alpha = 0.5*(1 - age/trailLife)</div>
+                </div>
+            </div>
+            <div class="card">
+                <canvas id="pvDust"></canvas>
+                <div class="cbody">
+                    <h4>Пыль / частицы</h4>
+                    <p>Радиальный разлёт с подъёмом и затуханием, количество множится слайдером «Пыль».</p>
+                    <div class="canim">n = 10*dust, r = 8 + p*40</div>
+                </div>
+            </div>
+            <div class="card">
+                <canvas id="pvGrass"></canvas>
+                <div class="cbody">
+                    <h4>Травинки, камни и цветы</h4>
+                    <p>Камни — 4 вариации из stones, цветы — 22 спрайта из flowers (фоны вырезаны). Раскладка случайная по ячейкам с jitter: без кучности, вариации повторяются, покрытие бесконечное. Цветы мельче камней и рисуются поверх норок и муравьёв (передний план). Фон — бесшовный тайл bg2 в натуральную величину: не растягивается, а докладывается при росте дерева.</p>
+                    <div class="canim">sway = sin(t*1.8 + seed + blade)*3</div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+<footer>
+    <div class="wrap">ФОРМИКАРИЙ · asset-lab визуализатора деревьев · procedural canvas + спрайты камней</div>
+</footer>
+<script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+<script src="demo.js"></script>
+
+</body>
+</html>
