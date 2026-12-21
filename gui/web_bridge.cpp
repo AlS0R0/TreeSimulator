@@ -58,8 +58,11 @@ int WebBridge::build(const snapshotNode* n) {
     m[QStringLiteral("bnode")] = n->is_bnode;
     QVariantList children;
     for (const snapshotNode* c : n->children) {
-        const int cid = build(c);
-        children << (cid < 0 ? QVariant() : QVariant(cid));
+        if (!c) {
+            children << QVariant();
+            continue;
+        }
+        children << QVariant(build(c));
     }
     m[QStringLiteral("children")] = children;
     nodes_ << m;
@@ -70,6 +73,7 @@ QVariantMap WebBridge::state() {
     nodes_.clear();
     used_.assign(prev_.size(), false);
     snapshotNode* root = manager_.snapshot(kind_);
+    const bool has_root = root != nullptr;
     const int root_id = build(root);
     delete root;
     prev_.clear();
@@ -82,7 +86,7 @@ QVariantMap WebBridge::state() {
     QVariantMap out;
     out[QStringLiteral("tree")] = kind_to_string(kind_);
     out[QStringLiteral("nodes")] = nodes_;
-    out[QStringLiteral("root")] = root_id < 0 ? QVariant() : QVariant(root_id);
+    out[QStringLiteral("root")] = has_root ? QVariant(root_id) : QVariant();
     return out;
 }
 
