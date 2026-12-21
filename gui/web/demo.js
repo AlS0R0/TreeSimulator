@@ -1383,7 +1383,10 @@ function frame(now        ) {
                         relocateMoved(old);
                     });
                 } else {
-                    model.erase(e.id).then(() => reconcileAfterErase(e.id, old));
+                    model.erase(e.id).then(() => {
+                        relayout(false, false);
+                        reconcileAfterErase(e.id, old);
+                    });
                 }
             }
         }
