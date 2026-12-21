@@ -1702,8 +1702,11 @@ addPreview("pvGrass", (g, w, h, t) => {
 new ResizeObserver(resize).observe(canvas);
 resize();
 syncTreeUI();
-function boot() {
-    loadPreset();
+async function boot() {
+    clearScene();
+    await model.reset();
+    rebuildViews();
+    fitView();
     requestAnimationFrame(frame);
 }
 if (window.qt && window.qt.webChannelTransport) {
