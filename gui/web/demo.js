@@ -217,13 +217,22 @@ function captureOld() {
 function makeBackendModel() {
     let nodes = new Map();
     let rootId = null;
+    let rootIds = [];
     let kind = "avl";
 
     function apply(state) {
         kind = state.tree;
         nodes = new Map();
         for (const n of state.nodes) nodes.set(n.id, n);
-        rootId = state.root;
+        rootIds = state.roots || (state.root === null ? [] : [state.root]);
+        rootId = rootIds.length ? rootIds[0] : null;
+    }
+    function rootFor(key) {
+        if (rootIds.length <= 1) return rootId;
+        for (const r of rootIds) {
+            if (inorder(node(r), []).includes(key)) return r;
+        }
+        return rootIds[0];
     }
     function node(id) { return nodes.get(id) || null; }
     function inorder(n, out) {
@@ -245,7 +254,7 @@ function makeBackendModel() {
         return n ? 1 + size(node(n.children[0])) + size(node(n.children[1])) : 0;
     }
     function findNode(key) {
-        let n = node(rootId);
+        let n = node(rootFor(key));
         while (n) {
             if (n.bnode) {
                 let i = 0;
@@ -262,11 +271,12 @@ function makeBackendModel() {
     }
     function path(key) {
         if (kind === "implicit") {
-            const seq = inorder(node(rootId), []);
+            const rid = rootFor(key);
+            const seq = inorder(node(rid), []);
             let pos = seq.indexOf(key);
             if (pos < 0) pos = seq.length - 1;
             const p = [];
-            let n = node(rootId);
+            let n = node(rid);
             let k = pos;
             while (n) {
                 p.push(n.id);
@@ -278,7 +288,7 @@ function makeBackendModel() {
             return p;
         }
         const p = [];
-        let n = node(rootId);
+        let n = node(rootFor(key));
         while (n) {
             p.push(n.id);
             if (n.bnode) {
@@ -360,13 +370,18 @@ function makeBackendModel() {
         setTree: (t) => call("set_tree", t),
         splay: (key) => call("splay", key),
         search: (key) => call("search", key),
-        has(key) { return inorder(node(rootId), []).includes(key); },
-        keys() { return inorder(node(rootId), []); },
+        split: (value) => call("split", value),
+        merge: (a, b) => call("merge", a, b),
+        roots() { return rootIds.slice(); },
+        rootKeys(rid) { return inorder(node(rid), []); },
+        has(key) { return rootIds.some(r => inorder(node(r), []).includes(key)); },
+        keys() { return rootIds.flatMap(r => inorder(node(r), [])); },
         idFor(key) {
             if (kind === "implicit") {
-                const pos = inorder(node(rootId), []).indexOf(key);
+                const rid = rootFor(key);
+                const pos = inorder(node(rid), []).indexOf(key);
                 if (pos < 0) return null;
-                let n = node(rootId);
+                let n = node(rid);
                 let k = pos;
                 while (n) {
                     const left = size(node(n.children[0]));
@@ -390,10 +405,19 @@ function makeBackendModel() {
         layout() {
             targets = new Map();
             edgeList = [];
-            const root = node(rootId);
-            if (!root) return;
-            if (kind === "btree") place(root, -span(root) / 2, 0);
-            else { walkLayout(root, 0, { i: 0 }); collectEdges(root); }
+            if (kind === "btree") {
+                const root = node(rootId);
+                if (root) place(root, -span(root) / 2, 0);
+                return;
+            }
+            const slot = { i: 0 };
+            for (const rid of rootIds) {
+                const root = node(rid);
+                if (!root) continue;
+                walkLayout(root, 0, slot);
+                collectEdges(root);
+                slot.i += 2;
+            }
         }
     };
 }
@@ -433,6 +457,7 @@ function newAnt(edge        )      {
 
 let edgeState                     = [];
 let searchAnt                                                                                                         = null;
+let selectedRoots        = [];
 
 function ringEffect(v        , found         , key        , id        ) {
     let x = v.tx;
@@ -577,6 +602,7 @@ function reconcileAfterErase(victimId, old) {
 }
 
 function deleteKey(key        ) {
+    if (model.roots().length > 1) return;
     const id = model.idFor(key);
     const v = id === null ? null : views.get(id);
     if (!v || v.sinking >= 0 || v.chop || (v.reloc && !v.reloc.done)) return;
@@ -620,8 +646,10 @@ function rebuildViews() {
 
 async function resetAll() {
     clearScene();
+    selectedRoots = [];
     await model.reset();
     rebuildViews();
+    syncTreeUI();
     fitView();
 }
 
@@ -1199,6 +1227,15 @@ function render(g                          , w        , h        ) {
         if (S.tree === "btree") log(g, v, scale);
         else mound(g, v.x, v.y, v.open, scale, v.red);
     }
+    for (const rid of selectedRoots) {
+        const v = views.get(rid);
+        if (!v) continue;
+        g.strokeStyle = "rgba(138,201,38,0.9)";
+        g.lineWidth = 5;
+        g.beginPath();
+        g.ellipse(v.x, v.y + 4, 38, 38 * S.iso * 0.6, 0, 0, TAU);
+        g.stroke();
+    }
     for (const e of effects) {
         const p = (time - e.start) / e.dur;
         if (p < 0 || p > 1) continue;
@@ -1488,6 +1525,30 @@ canvas.addEventListener("click", ev => {
     snd("click");
 });
 
+canvas.addEventListener("contextmenu", ev => {
+    ev.preventDefault();
+    if (S.tree !== "treap" && S.tree !== "implicit") return;
+    const roots = model.roots();
+    if (roots.length < 2) return;
+    const rect = canvas.getBoundingClientRect();
+    const p = scenePoint(ev.clientX - rect.left, ev.clientY - rect.top);
+    for (const rid of roots) {
+        const v = views.get(rid);
+        if (!v) continue;
+        if (Math.hypot(p.x - v.x, (p.y - v.y) / S.iso) < 34) {
+            const i = selectedRoots.indexOf(rid);
+            if (i >= 0) selectedRoots.splice(i, 1);
+            else {
+                if (selectedRoots.length === 2) selectedRoots.shift();
+                selectedRoots.push(rid);
+            }
+            snd("click");
+            syncOpUI();
+            return;
+        }
+    }
+});
+
 function bindRange(id        , out        , apply                     , fmt                       ) {
     const input = document.getElementById(id)                    ;
     const label = document.getElementById(out)               ;
@@ -1529,15 +1590,56 @@ function bindToggle(id        , key                                          ) {
 
 const treeSel = document.getElementById("treeSel");
 const splayRow = document.getElementById("splayRow");
-function syncTreeUI() {
+const splitRow = document.getElementById("splitRow");
+const mergeRow = document.getElementById("mergeRow");
+const mergeHint = document.getElementById("mergeHint");
+const bSplit = document.getElementById("bSplit");
+const bMerge = document.getElementById("bMerge");
+const iSplit = document.getElementById("iSplit");
+
+function mergePairValid() {
+    if (selectedRoots.length !== 2) return false;
+    if (S.tree !== "treap") return true;
+    const a = model.rootKeys(selectedRoots[0]);
+    const b = model.rootKeys(selectedRoots[1]);
+    if (!a.length || !b.length) return false;
+    return Math.max(...a) < Math.min(...b) || Math.max(...b) < Math.min(...a);
+}
+
+function syncOpUI() {
+    const splitable = S.tree === "treap" || S.tree === "implicit";
+    const forest = model.roots().length > 1;
     splayRow.style.display = S.tree === "splay" ? "flex" : "none";
+    splitRow.style.display = splitable ? "flex" : "none";
+    mergeRow.style.display = splitable ? "flex" : "none";
+    mergeHint.style.display = splitable ? "block" : "none";
+    iSplit.placeholder = S.tree === "implicit" ? "позиция" : "ключ";
+    for (const id of ["bInsert", "bErase", "bFind", "bRandom"]) {
+        document.getElementById(id).disabled = forest;
+    }
+    bSplit.disabled = forest;
+    bMerge.disabled = !forest || !mergePairValid();
+    if (splitable) {
+        mergeHint.textContent = !forest
+            ? "Split разделит дерево на два"
+            : selectedRoots.length < 2
+                ? "ПКМ по корням: выбери два для слияния"
+                : mergePairValid()
+                    ? (S.tree === "implicit" ? "Порядок склейки — порядок выбора" : "Готово к слиянию")
+                    : "Диапазоны ключей пересекаются — слияние невозможно";
+    }
+}
+
+function syncTreeUI() {
+    syncOpUI();
 }
 treeSel.addEventListener("change", async () => {
     S.tree = treeSel.value;
-    syncTreeUI();
+    selectedRoots = [];
     clearScene();
     await model.setTree(S.tree);
     rebuildViews();
+    syncTreeUI();
     if (S.autoFit) fitView();
 });
 
@@ -1571,6 +1673,30 @@ bindToggle("tAutoFit", "autoFit");
     await model.splay(key);
     relayout(true, false);
     relocateMoved(old);
+});
+bSplit.addEventListener("click", async () => {
+    const value = parseInt(iSplit.value, 10);
+    if (Number.isNaN(value) || model.keys().length === 0) return;
+    const old = captureOld();
+    const state = await model.split(value);
+    if (!state.ok) return;
+    selectedRoots = [];
+    relayout(true, false);
+    relocateMoved(old);
+    syncTreeUI();
+    if (S.autoFit) fitView();
+});
+bMerge.addEventListener("click", async () => {
+    if (!mergePairValid()) return;
+    const [a, b] = selectedRoots;
+    const old = captureOld();
+    const state = await model.merge(a, b);
+    if (!state.ok) return;
+    selectedRoots = [];
+    relayout(true, false);
+    relocateMoved(old);
+    syncTreeUI();
+    if (S.autoFit) fitView();
 });
 (document.getElementById("bReset")                     ).addEventListener("click", resetAll);
 (document.getElementById("bFit")                     ).addEventListener("click", fitView);

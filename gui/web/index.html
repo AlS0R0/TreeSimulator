@@ -103,6 +103,13 @@
     }
     .btn:hover { border-color: var(--amber); color: var(--amber); transform: translateY(-1px); }
     .btn:active { transform: translateY(0) scale(0.98); }
+    .btn:disabled { opacity: 0.35; pointer-events: none; }
+    .mergehint {
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--dim);
+        margin: -2px 0 8px;
+    }
     .btn.primary {
         background: linear-gradient(180deg, var(--amber), #d99a00);
         color: #241811;
@@ -344,6 +351,14 @@
                     <input id="iSplay" type="number" value="30">
                     <button id="bSplay" class="btn">Splay</button>
                 </div>
+                <div class="row" id="splitRow" style="display:none">
+                    <input id="iSplit" type="number" value="50">
+                    <button id="bSplit" class="btn">Split</button>
+                </div>
+                <div class="row" id="mergeRow" style="display:none">
+                    <button id="bMerge" class="btn" style="flex:1">Merge</button>
+                </div>
+                <div id="mergeHint" class="mergehint" style="display:none"></div>
                 <div class="row">
                     <input id="iCount" type="number" value="5">
                     <input id="iLo" type="number" value="-100">
