@@ -1377,7 +1377,7 @@ function frame(now        ) {
                 sa.t += (S.redSpeed / len) * dt * S.speed;
                 const x = a.x + (b.x - a.x) * sa.t;
                 const y = a.y + (b.y - a.y) * sa.t;
-                if (S.follow) {
+                if (S.follow && !panDrag) {
                     const fk = Math.min(1, dt * 3);
                     view.cx += (x - view.cx) * fk;
                     view.cy += (y - view.cy) * fk;
@@ -1533,6 +1533,26 @@ canvas.addEventListener("wheel", ev => {
     view.zoom = next;
     clampView();
 }, { passive: false });
+
+let panDrag = null;
+canvas.addEventListener("mousedown", ev => {
+    if (ev.button !== 1) return;
+    ev.preventDefault();
+    panDrag = { x: ev.clientX, y: ev.clientY };
+    canvas.style.cursor = "grabbing";
+});
+window.addEventListener("mousemove", ev => {
+    if (!panDrag) return;
+    view.cx -= (ev.clientX - panDrag.x) * DPR / view.zoom;
+    view.cy -= (ev.clientY - panDrag.y) * DPR / view.zoom;
+    panDrag = { x: ev.clientX, y: ev.clientY };
+    clampView();
+});
+window.addEventListener("mouseup", ev => {
+    if (ev.button !== 1 || !panDrag) return;
+    panDrag = null;
+    canvas.style.cursor = "";
+});
 
 canvas.addEventListener("click", ev => {
     const rect = canvas.getBoundingClientRect();
