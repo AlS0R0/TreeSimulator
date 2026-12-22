@@ -49,6 +49,7 @@ const S = {
     speed: 1,
     trailLife: 1.4,
     antsPerEdge: 8,
+    antsPerEdgeMin: 0,
     grass: 6,
     stones: 16,
     flowers: 10,
@@ -514,6 +515,11 @@ async function startSearch(key        ) {
     }
 }
 
+function antWant() {
+    const lo = Math.min(S.antsPerEdgeMin, S.antsPerEdge);
+    return lo + Math.floor(Math.random() * (S.antsPerEdge - lo + 1));
+}
+
 function syncAnts() {
     edgeState = [];
     for (let i = 0; i < edgeList.length; i++) {
@@ -521,7 +527,7 @@ function syncAnts() {
     }
     if (ants.length === 0) {
         for (let i = 0; i < edgeList.length; i++) {
-            const n = Math.floor(Math.random() * (S.antsPerEdge + 1));
+            const n = antWant();
             for (let k = 0; k < n; k++) ants.push(newAnt(i));
         }
     } else {
@@ -534,7 +540,7 @@ function churnAnts() {
     for (let i = 0; i < edgeState.length; i++) {
         if (time < edgeState[i].next) continue;
         edgeState[i].next = time + 4 + Math.random() * 5;
-        const want = Math.floor(Math.random() * (S.antsPerEdge + 1));
+        const want = antWant();
         let have = 0;
         for (const a of ants) if (a.edge === i && !a.leave) have++;
         while (have < want) {
@@ -1609,7 +1615,24 @@ function bindRange(id        , out        , apply                     , fmt     
 
 bindRange("cSpeed", "oSpeed", v => { S.speed = v; }, v => v.toFixed(1));
 bindRange("cTrail", "oTrail", v => { S.trailLife = v; }, v => v.toFixed(1));
-bindRange("cAnts", "oAnts", v => { S.antsPerEdge = Math.round(v); syncAnts(); }, v => String(Math.round(v)));
+bindRange("cAntsMin", "oAntsMin", v => {
+    S.antsPerEdgeMin = Math.round(v);
+    if (S.antsPerEdgeMin > S.antsPerEdge) {
+        S.antsPerEdge = S.antsPerEdgeMin;
+        document.getElementById("cAnts").value = String(S.antsPerEdge);
+        document.getElementById("oAnts").textContent = String(S.antsPerEdge);
+    }
+    syncAnts();
+}, v => String(Math.round(v)));
+bindRange("cAnts", "oAnts", v => {
+    S.antsPerEdge = Math.round(v);
+    if (S.antsPerEdge < S.antsPerEdgeMin) {
+        S.antsPerEdgeMin = S.antsPerEdge;
+        document.getElementById("cAntsMin").value = String(S.antsPerEdgeMin);
+        document.getElementById("oAntsMin").textContent = String(S.antsPerEdgeMin);
+    }
+    syncAnts();
+}, v => String(Math.round(v)));
 bindRange("cGrass", "oGrass", v => { S.grass = Math.round(v); }, v => String(Math.round(v)));
 bindRange("cStones", "oStones", v => { S.stones = Math.round(v); }, v => String(Math.round(v)));
 bindRange("cFlowers", "oFlowers", v => { S.flowers = Math.round(v); }, v => String(Math.round(v)));
