@@ -1608,6 +1608,17 @@ soundBtn.addEventListener("click", () => {
     if (S.sound) snd("click");
 });
 
+document.querySelector('a[href="#stage-sec"]').addEventListener("click", (e) => {
+    e.preventDefault();
+    const wrap = document.querySelector(".stagewrap");
+    const navH = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--nav-h"));
+    const r = wrap.getBoundingClientRect();
+    const top = r.top + window.scrollY;
+    const avail = window.innerHeight - navH;
+    const y = r.height <= avail - 16 ? top - navH - (avail - r.height) / 2 : top - navH - 8;
+    window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+});
+
 function bindToggle(id        , key                                          ) {
     const btn = document.getElementById(id)                     ;
     btn.addEventListener("click", () => {
