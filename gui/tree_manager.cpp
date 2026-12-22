@@ -67,13 +67,32 @@ bool TreeManager::erase(int value) {
 }
 
 void TreeManager::insert_random(int count, int lo, int hi) {
+    if (!treap_extra_.empty() || !implicit_extra_.empty()) return;
     lo = std::clamp(lo, -1000000, 1000000);
     hi = std::clamp(hi, -1000000, 1000000);
     if (lo > hi) std::swap(lo, hi);
+    int width = hi - lo + 1;
+    count = std::clamp(count, 0, width);
+    if (count == 0) return;
+
+    if (width <= count * 4) {
+        std::vector<int> free;
+        for (int v = lo; v <= hi; ++v) {
+            if (!avl_.exist(v)) free.push_back(v);
+        }
+        std::shuffle(free.begin(), free.end(), rng_);
+        int take = std::min(count, static_cast<int>(free.size()));
+        for (int i = 0; i < take; ++i) insert(free[i]);
+        return;
+    }
 
     std::uniform_int_distribution<int> dist(lo, hi);
-    for (int i = 0; i < count; ++i) {
-        insert(dist(rng_));
+    int added = 0;
+    for (int attempts = 0; added < count && attempts < count * 20; ++attempts) {
+        int value = dist(rng_);
+        if (avl_.exist(value)) continue;
+        insert(value);
+        ++added;
     }
 }
 
