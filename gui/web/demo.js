@@ -1172,8 +1172,14 @@ function viewScale(v        ) {
     return grow * (1 - sub) * (1 - rsub) * (1 - dsub) * v.alpha;
 }
 
-function keyTag(g                          , text        , x        , y        ) {
-    const w = g.measureText(text).width + 12;
+function keyTag(g                          , text        , x        , y        , fit        ) {
+    let tw = g.measureText(text).width;
+    const shrunk = fit > 0 && tw > fit - 12;
+    if (shrunk) {
+        g.font = "bold " + Math.max(6, 14 * (fit - 12) / tw) + "px system-ui, sans-serif";
+        tw = g.measureText(text).width;
+    }
+    const w = tw + 12;
     g.fillStyle = "rgba(246, 231, 198, 0.96)";
     g.strokeStyle = "rgba(36, 24, 17, 0.85)";
     g.lineWidth = 1.5;
@@ -1183,6 +1189,7 @@ function keyTag(g                          , text        , x        , y        )
     g.stroke();
     g.fillStyle = "#241811";
     g.fillText(text, x, y + 0.5);
+    if (shrunk) g.font = "bold 14px system-ui, sans-serif";
 }
 
 function nodeLabels(g                          ) {
@@ -1198,7 +1205,7 @@ function nodeLabels(g                          ) {
         g.scale(scale, scale);
         if (S.tree === "btree") {
             for (let i = 0; i < v.keys.length; i++) {
-                keyTag(g, String(v.keys[i]), -v.w / 2 + (i + 0.5) * BT_CELL, -24);
+                keyTag(g, String(v.keys[i]), -v.w / 2 + (i + 0.5) * BT_CELL, -24, BT_CELL);
             }
         } else {
             keyTag(g, String(v.keys[0]), 0, -20);
