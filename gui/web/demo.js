@@ -1759,30 +1759,6 @@ bMerge.addEventListener("click", async () => {
 });
 (document.getElementById("bReset")                     ).addEventListener("click", resetAll);
 (document.getElementById("bFit")                     ).addEventListener("click", fitView);
-(document.getElementById("bPng")                     ).addEventListener("click", () => {
-    const a = document.createElement("a");
-    a.download = "formicarium_scene.png";
-    a.href = canvas.toDataURL("image/png");
-    a.click();
-});
-(document.getElementById("bSheet")                     ).addEventListener("click", () => {
-    const sheet = document.createElement("canvas");
-    sheet.width = 64 * 8;
-    sheet.height = 64;
-    const g = sheet.getContext("2d")                            ;
-    g.imageSmoothingEnabled = false;
-    for (let f = 0; f < 8; f++) {
-        g.save();
-        g.translate(f * 64, 0);
-        sandBG(g, 64, 64);
-        ant(g, 32, 32, 0, (f / 8) * TAU, 2);
-        g.restore();
-    }
-    const a = document.createElement("a");
-    a.download = "ant_walk_sheet.png";
-    a.href = sheet.toDataURL("image/png");
-    a.click();
-});
 
 function addPreview(id        , draw                 ) {
     const el = document.getElementById(id)                     ;
