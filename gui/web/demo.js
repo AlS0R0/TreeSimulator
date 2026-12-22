@@ -411,13 +411,22 @@ function makeBackendModel() {
                 return;
             }
             const slot = { i: 0 };
+            const laid = [];
             for (const rid of rootIds) {
                 const root = node(rid);
                 if (!root) continue;
                 walkLayout(root, 0, slot);
-                collectEdges(root);
+                laid.push(root);
                 slot.i += 2;
             }
+            let minX = Infinity, maxX = -Infinity;
+            for (const t of targets.values()) {
+                minX = Math.min(minX, t.x);
+                maxX = Math.max(maxX, t.x);
+            }
+            const off = targets.size ? (minX + maxX) / 2 : 0;
+            for (const t of targets.values()) t.x -= off;
+            for (const root of laid) collectEdges(root);
         }
     };
 }
