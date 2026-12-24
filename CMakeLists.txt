@@ -18,9 +18,9 @@ set(PROJECT_SOURCES
     gui/mainwindow.h
     trees/avlTree.cpp
     trees/avlTree.h
-    trees/rbTreeClrs.cpp
+    trees/rbTree.cpp
     trees/rbTree.h
-    trees/bTreeClrs.cpp
+    trees/bTree.cpp
     trees/bTree.h
     trees/splay.cpp
     trees/splay.h
